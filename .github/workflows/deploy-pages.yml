@@ -1,7 +1,8 @@
 name: Deploy to GitHub Pages
 
-# Builds apps/web and publishes it as static files to a GitHub Pages repository (for the owner:
-# Abdallah-khalil/Abdallah-khalil.github.io). Setup and rollback: docs/deploy.md.
+# Builds apps/portfolio (the professional site) and publishes it as static files to a GitHub
+# Pages repository (for the owner: Abdallah-khalil/Abdallah-khalil.github.io). Setup and
+# rollback: docs/deploy.md.
 #
 # INERT BY DEFAULT. This workflow only runs when someone starts it by hand from the Actions tab
 # (workflow_dispatch). Nothing is published unless the `publish` input is ticked, and a publish
@@ -93,14 +94,14 @@ jobs:
       # A set-but-broken contact provider fails here instead of shipping a dead Bureau form.
       - run: npm run deploy:check-contact
 
-      # --skip-nx-cache: the build inlines VITE_* values, which Nx does not hash.
-      - name: Build apps/web
-        run: npx nx run web:build --skip-nx-cache
+      # The public site is apps/portfolio, a static page rendered from content/*.json. The 3D
+      # site (apps/web) is still built and budget-checked by CI, but is no longer published.
+      # --skip-nx-cache: SITE_URL and SITE_BASE are read at build time, which Nx does not hash.
+      - name: Build apps/portfolio
+        run: npx nx run portfolio:build --skip-nx-cache
 
-      - run: npm run perf:budget
-
-      # moderation.html and its chunks, /admin, 404.html, .nojekyll. See docs/deploy.md.
-      - run: npm run deploy:prepare
+      # 404.html, .nojekyll, and the CSP check. See docs/deploy.md.
+      - run: npm run deploy:prepare -- --dist apps/portfolio/dist
 
       - name: Publish to the Pages repository
         if: ${{ inputs.publish }}
@@ -110,7 +111,7 @@ jobs:
           deploy_key: ${{ secrets.PAGES_DEPLOY_KEY }}
           external_repository: ${{ vars.PAGES_REPOSITORY }}
           publish_branch: ${{ vars.PAGES_BRANCH }}
-          publish_dir: apps/web/dist
+          publish_dir: apps/portfolio/dist
           # Replace the old site wholesale; the build output is the whole site.
           force_orphan: false
           keep_files: false

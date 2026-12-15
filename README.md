@@ -10,7 +10,9 @@ not components.
 
 ![The opening view: the extruded title Qaa El-Hamour over the seabed, with "Begin the journey" and "Explore on my own"](docs/images/intro-title.jpg)
 
-**Live:** <https://abdallah-khalil.github.io/> (the owner's deployment of this repository)
+**Live:** <https://abdallah-khalil.github.io/> now serves the owner's professional site,
+[`apps/portfolio`](apps/portfolio/README.md), built from the same `content/` files. The 3D site
+in `apps/web` stays in this repository as a forkable template.
 
 ## Features
 
