@@ -1704,6 +1704,14 @@ h1 .word > span {
     border-bottom: 0;
   }
 
+  .site-nav a::after {
+    display: none;
+  }
+
+  .site-nav a.is-active {
+    color: var(--accent);
+  }
+
   .nav-toggle {
     display: grid;
     place-items: center;
