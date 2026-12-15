@@ -8,6 +8,7 @@ import {
   initials,
   renderBody,
   renderHead,
+  splitWords,
 } from './render.js';
 import type { ResumeEntry } from '@qa3elhamor/content-domain';
 
@@ -20,6 +21,14 @@ describe('render helpers', () => {
 
   it('turns *text* into <em> after escaping', () => {
     expect(emphasise('Ship <b> *fast*')).toBe('Ship &lt;b&gt; <em>fast</em>');
+  });
+
+  it('splits a title into words without changing its text or emphasis', () => {
+    const html = splitWords('Ship <b> *really fast.*');
+    expect(html.match(/class="word"/g)).toHaveLength(4);
+    expect(html).toContain('<span>&lt;b&gt;</span>');
+    expect(html).toContain('<em>really</em>');
+    expect(html.replace(/<[^>]+>/g, '')).toBe('Ship &lt;b&gt; really fast.');
   });
 
   it('formats periods, open-ended as Present', () => {
@@ -69,6 +78,14 @@ describe('the rendered page', () => {
     expect(body.match(/<h1[\s>]/g)).toHaveLength(1);
     for (const id of ['services', 'work', 'experience', 'about', 'contact']) {
       expect(body).toContain(`id="${id}"`);
+    }
+  });
+
+  it('adds decoration only out of the accessibility tree', () => {
+    for (const className of ['marquee', 'scroll-progress', 'section-index']) {
+      expect(body).toMatch(
+        new RegExp(`class="${className}"[^>]*aria-hidden="true"`),
+      );
     }
   });
 

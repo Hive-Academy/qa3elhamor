@@ -1,11 +1,13 @@
 /**
  * Progressive enhancement only: the page is complete without this script. It adds the mobile
- * menu, the header's scrolled state, and keeps the footer year current.
+ * menu, the header's scrolled state, the scroll and pointer effects, and keeps the footer year
+ * current.
  */
 import '@fontsource-variable/inter';
 import '@fontsource/instrument-serif/400.css';
 import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource-variable/jetbrains-mono';
+import { setUpMotion } from './motion.js';
 
 const header = document.querySelector<HTMLElement>('[data-header]');
 const toggle = document.querySelector<HTMLButtonElement>('[data-nav-toggle]');
@@ -40,3 +42,5 @@ onScroll();
 
 const year = document.querySelector('[data-year]');
 if (year) year.textContent = String(new Date().getFullYear());
+
+setUpMotion(header);

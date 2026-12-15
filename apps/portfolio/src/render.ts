@@ -83,6 +83,23 @@ const linkAttrs = (href: string): string =>
 export const emphasise = (value: string): string =>
   esc(value).replace(/\*([^*]+)\*/g, '<em>$1</em>');
 
+/**
+ * Like `emphasise`, but wraps every word in two spans so the hero title can rise in word by
+ * word. The text, its order and its emphasis are unchanged; the spans only carry styling.
+ */
+export const splitWords = (value: string): string =>
+  value
+    .split(/(\*[^*]+\*)/)
+    .flatMap((part) => {
+      const emphasised = part.startsWith('*') && part.endsWith('*');
+      return (emphasised ? part.slice(1, -1) : part)
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((word) => (emphasised ? `<em>${esc(word)}</em>` : esc(word)));
+    })
+    .map((word) => `<span class="word"><span>${word}</span></span>`)
+    .join(' ');
+
 export const initials = (name: string): string =>
   name
     .split(/\s+/)
@@ -106,9 +123,18 @@ const ICONS: Partial<Record<ContactLink['kind'], string>> = {
 const tags = (items: readonly string[], className = 'tags'): string =>
   `<ul class="${className}" role="list">${items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>`;
 
-const sectionHead = (id: string, title: string, lead?: string): string => `
+const sectionHead = (
+  id: string,
+  title: string,
+  lead?: string,
+  index?: number,
+): string => `
       <header class="section-head">
-        <h2 id="${id}-title">${esc(title)}</h2>
+        <h2 id="${id}-title">${
+          index === undefined
+            ? ''
+            : `<span class="section-index" aria-hidden="true">${String(index).padStart(2, '0')}</span>`
+        }${esc(title)}</h2>
         ${lead === undefined ? '' : `<p class="section-lead">${esc(lead)}</p>`}
       </header>`;
 
@@ -131,6 +157,7 @@ const NAV = [
 
 const renderHeader = (name: string, booking: string): string => `
   <a class="skip-link" href="#main">Skip to content</a>
+  <div class="scroll-progress" aria-hidden="true" data-progress></div>
   <header class="site-header" data-header>
     <div class="container header-inner">
       <a class="brand" href="#top" aria-label="${esc(name)}, back to top">
@@ -161,7 +188,7 @@ const renderHero = (
       <div class="container">
         <p class="availability"><span class="pulse" aria-hidden="true"></span>${esc(config.availability)}</p>
         <p class="eyebrow">${esc(config.hero.eyebrow)}</p>
-        <h1 id="hero-title">${emphasise(config.hero.title)}</h1>
+        <h1 id="hero-title">${splitWords(config.hero.title)}</h1>
         <p class="hero-lead">${esc(config.hero.lead)}</p>
         <div class="hero-actions">
           ${button(booking, config.hero.primaryCta, 'primary', ' data-cta="hero"')}
@@ -176,12 +203,31 @@ const renderHero = (
           ${config.proof
             .map(
               (item) =>
-                `<div class="proof-item"><dt>${esc(item.label)}</dt><dd>${esc(item.value)}</dd></div>`,
+                `<div class="proof-item"><dt>${esc(item.label)}</dt><dd data-count>${esc(item.value)}</dd></div>`,
             )
             .join('\n          ')}
         </dl>
       </div>
     </section>`;
+
+/**
+ * A slow band of toolbox names between the hero and services. It repeats skills that the About
+ * section lists in full, so it is hidden from assistive technology.
+ */
+const renderMarquee = (groups: readonly SkillGroup[]): string => {
+  // The first few skills of each group, so the band shows the range of the toolbox.
+  const skills = [
+    ...new Set(groups.flatMap((group) => group.skills.slice(0, 3))),
+  ].slice(0, 16);
+  if (skills.length === 0) return '';
+  const run = skills
+    .map((skill) => `<span>${esc(skill)}</span>`)
+    .join('<i class="marquee-dot"></i>');
+  return `
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track"><div class="marquee-run">${run}<i class="marquee-dot"></i></div><div class="marquee-run">${run}<i class="marquee-dot"></i></div></div>
+    </div>`;
+};
 
 const renderServices = (
   services: readonly ServiceItem[],
@@ -189,7 +235,7 @@ const renderServices = (
 ): string => `
     <section class="section" id="services" aria-labelledby="services-title">
       <div class="container">
-        ${sectionHead('services', config.services.title, config.services.lead)}
+        ${sectionHead('services', config.services.title, config.services.lead, 1)}
         <ol class="service-grid" role="list">
           ${services
             .map(
@@ -236,10 +282,16 @@ const hostOf = (url: string): string => {
   }
 };
 
-const renderProject = (project: ProjectItem): string => {
+const renderProject = (
+  project: ProjectItem,
+  index: number,
+  all: readonly ProjectItem[],
+): string => {
   const title = t(project.title);
+  const pad = (value: number): string => String(value).padStart(2, '0');
   return `<article class="project" aria-labelledby="project-${esc(project.id)}">
           <div class="project-aside">
+            <p class="project-index" aria-hidden="true">${pad(index + 1)}<span> / ${pad(all.length)}</span></p>
             ${project.role === undefined ? '' : `<p class="project-role">${esc(t(project.role))}</p>`}
             <ul class="project-links" role="list">
               ${project.links
@@ -272,7 +324,7 @@ const renderWork = (
 ): string => `
     <section class="section section-alt" id="work" aria-labelledby="work-title">
       <div class="container">
-        ${sectionHead('work', config.work.title, config.work.lead)}
+        ${sectionHead('work', config.work.title, config.work.lead, 2)}
         <div class="projects">
         ${projects.map(renderProject).join('\n        ')}
         </div>
@@ -325,7 +377,7 @@ const renderExperience = (
 ): string => `
     <section class="section" id="experience" aria-labelledby="experience-title">
       <div class="container">
-        ${sectionHead('experience', config.experience.title, config.experience.lead)}
+        ${sectionHead('experience', config.experience.title, config.experience.lead, 3)}
         <ol class="timeline" role="list">
           ${resume.map(renderRole).join('\n          ')}
         </ol>
@@ -348,7 +400,7 @@ const renderAbout = (content: Content, config: PortfolioConfig): string => {
     <section class="section section-alt" id="about" aria-labelledby="about-title">
       <div class="container about">
         <div class="about-text">
-          ${sectionHead('about', config.about.title)}
+          ${sectionHead('about', config.about.title, undefined, 4)}
           ${bio === undefined ? '' : `<p class="about-bio">${esc(t(bio))}</p>`}
           <ul class="contact-links" role="list">
             ${profile.links
@@ -418,7 +470,9 @@ export const renderBody = (
   const name = t(content.profile.name);
   return `${renderHeader(name, booking)}
   <main id="main" tabindex="-1">
-    <span id="top" class="anchor-top"></span>${renderHero(content, config, booking)}${renderServices(
+    <span id="top" class="anchor-top"></span>${renderHero(content, config, booking)}${renderMarquee(
+      content.profile.skills,
+    )}${renderServices(
       content.services,
       config,
     )}${renderWork(sortProjects(content.projects), config)}${renderProcess(config)}${renderExperience(
