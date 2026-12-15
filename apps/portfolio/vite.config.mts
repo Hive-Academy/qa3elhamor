@@ -24,8 +24,8 @@ const renderPortfolio = (): Plugin => ({
       )) as typeof import('./src/page');
       const page = renderPage(process.env['SITE_URL']);
       return html
-        .replace('<!-- portfolio:head -->', page.head)
-        .replace('<!-- portfolio:body -->', page.body);
+        .replace('<!-- portfolio:head -->', () => page.head)
+        .replace('<!-- portfolio:body -->', () => page.body);
     },
   },
 });

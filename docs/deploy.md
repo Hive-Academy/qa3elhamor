@@ -3,7 +3,9 @@
 > **The owner's site is now `apps/portfolio`.** Since the professional redesign, the deploy
 > workflow builds `nx run portfolio:build` and publishes `apps/portfolio/dist` (see
 > [apps/portfolio/README.md](../apps/portfolio/README.md)). Everything below still describes
-> `apps/web`, the 3D template, which a fork can keep deploying by switching those two lines back.
+> `apps/web`, the 3D template. A fork can keep deploying it by switching three lines in
+> `deploy-pages.yml` back: the build command (`nx run web:build`), the `deploy:prepare` argument
+> (`--dist apps/web/dist`, or drop it to use the default) and `publish_dir` (`apps/web/dist`).
 
 The site is static. `.github/workflows/deploy-pages.yml` builds `apps/web` and pushes the output
 to a GitHub Pages repository. The owner's target is the user site

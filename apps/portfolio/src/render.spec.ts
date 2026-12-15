@@ -49,6 +49,16 @@ describe('render helpers', () => {
       ),
     ).toBe('https://cal.com/someone');
   });
+
+  it("keeps an email link's own parameters and needs a recipient", () => {
+    const withBody = [
+      { kind: 'email', label: 'Email', url: 'mailto:a@example.com?body=Hi' },
+    ] as unknown as typeof siteContent.profile.links;
+    expect(bookingHref(PORTFOLIO, withBody)).toBe(
+      'mailto:a@example.com?body=Hi&subject=Consultation%20call',
+    );
+    expect(() => bookingHref(PORTFOLIO, [])).toThrow(/bookingUrl/);
+  });
 });
 
 describe('the rendered page', () => {

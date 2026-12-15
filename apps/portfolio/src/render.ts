@@ -61,8 +61,18 @@ export const bookingHref = (
   links: readonly ContactLink[],
 ): string => {
   if (config.bookingUrl !== null) return config.bookingUrl;
-  const email = links.find((link) => link.kind === 'email')?.url ?? 'mailto:';
-  return `${email}?subject=${encodeURIComponent(config.bookingEmailSubject)}`;
+  const email = links.find((link) => link.kind === 'email')?.url;
+  if (email === undefined) {
+    throw new Error(
+      'Portfolio: set PORTFOLIO.bookingUrl or add an email link to content/site.json.',
+    );
+  }
+  const subject = `subject=${encodeURIComponent(config.bookingEmailSubject)}`;
+  const [address, query] = email.split('?', 2);
+  const kept = (query ?? '')
+    .split('&')
+    .filter((part) => part !== '' && !/^subject=/i.test(part));
+  return `${address}?${[...kept, subject].join('&')}`;
 };
 
 const isExternal = (href: string): boolean => /^https?:\/\//.test(href);
