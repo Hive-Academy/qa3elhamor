@@ -1336,6 +1336,9 @@ h1 .word > span {
 /* Experience: a rail that fills as you read down the roles. */
 .timeline {
   position: relative;
+}
+
+.timeline[role='list'] {
   padding-left: 2.5rem;
 }
 
@@ -1614,8 +1617,7 @@ h1 .word > span {
 
     @keyframes hero-drift {
       to {
-        opacity: 0.35;
-        transform: translateY(4vh);
+        transform: translateY(5vh);
       }
     }
 
@@ -1730,7 +1732,7 @@ h1 .word > span {
     font-size: 2.75rem;
   }
 
-  .timeline {
+  .timeline[role='list'] {
     padding-left: 1.75rem;
   }
 
