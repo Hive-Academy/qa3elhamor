@@ -256,6 +256,10 @@ main:focus {
   -webkit-backdrop-filter: saturate(160%) blur(14px);
 }
 
+.site-header.menu-open {
+  background: var(--bg);
+}
+
 .header-inner {
   display: flex;
   align-items: center;
@@ -1110,8 +1114,9 @@ h2 {
     inset: var(--header-h) 0 auto;
     display: none;
     padding: 0.5rem var(--gutter) 1.25rem;
-    background: color-mix(in srgb, var(--bg) 96%, transparent);
+    background: var(--bg);
     border-bottom: 1px solid var(--line);
+    box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.35);
   }
 
   .menu-open .site-nav {
