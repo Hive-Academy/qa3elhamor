@@ -1,0 +1,33 @@
+{
+  "name": "@qa3elhamor/portfolio",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@qa3elhamor/content-domain": "*",
+    "@qa3elhamor/content-data-access": "*"
+  },
+  "nx": {
+    "name": "portfolio",
+    "tags": [
+      "type:app",
+      "platform:web"
+    ],
+    "implicitDependencies": [
+      "content-data-access"
+    ],
+    "targets": {
+      "build": {
+        "dependsOn": [
+          "^build",
+          {
+            "projects": [
+              "content-data-access"
+            ],
+            "target": "validate"
+          }
+        ]
+      }
+    }
+  }
+}
