@@ -465,11 +465,11 @@ main:focus {
 .hero-orb {
   position: absolute;
   z-index: -1;
-  top: 50%;
-  right: max(0rem, calc((100% - var(--container)) / 2 - 3rem));
-  width: min(46vw, 38rem);
+  top: 44%;
+  right: max(-2rem, calc((100% - var(--container)) / 2 - 5rem));
+  width: min(50vw, 42rem);
   aspect-ratio: 1;
-  translate: 0 -54%;
+  translate: 0 -50%;
   pointer-events: none;
   opacity: 0;
   transition: opacity 1.4s ease 0.3s;

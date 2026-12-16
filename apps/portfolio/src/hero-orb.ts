@@ -43,9 +43,9 @@ const spherePoints = (count: number): Point[] => {
 };
 
 const ORBITS: Orbit[] = [
-  { tiltX: 1.15, tiltZ: 0.35, radius: 1.32, speed: 0.42, phase: 0 },
-  { tiltX: -0.75, tiltZ: -0.6, radius: 1.45, speed: -0.3, phase: 2.1 },
-  { tiltX: 0.25, tiltZ: 1.2, radius: 1.24, speed: 0.55, phase: 4.2 },
+  { tiltX: 1.15, tiltZ: 0.35, radius: 1.22, speed: 0.42, phase: 0 },
+  { tiltX: -0.75, tiltZ: -0.6, radius: 1.32, speed: -0.3, phase: 2.1 },
+  { tiltX: 0.25, tiltZ: 1.2, radius: 1.15, speed: 0.55, phase: 4.2 },
 ];
 
 const readColour = (name: string, fallback: string): string =>
@@ -131,8 +131,8 @@ export const setUpHeroOrb = (): void => {
 
     const cx = width / 2;
     const cy = height / 2;
-    const radius = Math.min(width, height) * 0.34;
-    const perspective = 3.2;
+    const radius = Math.min(width, height) * 0.3;
+    const perspective = 4.5;
 
     const spin = t * 0.12 + pointer.x * 0.5;
     const tilt = -0.35 + pointer.y * 0.3;
