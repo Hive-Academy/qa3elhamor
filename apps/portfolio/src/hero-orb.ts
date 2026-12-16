@@ -131,7 +131,7 @@ export const setUpHeroOrb = (): void => {
 
     const cx = width / 2;
     const cy = height / 2;
-    const radius = Math.min(width, height) * 0.3;
+    const radius = Math.min(width, height) * 0.24;
     const perspective = 4.5;
 
     const spin = t * 0.12 + pointer.x * 0.5;

@@ -466,8 +466,8 @@ main:focus {
   position: absolute;
   z-index: -1;
   top: 44%;
-  right: max(-2rem, calc((100% - var(--container)) / 2 - 5rem));
-  width: min(50vw, 42rem);
+  right: max(-12rem, calc((100% - var(--container)) / 2 - 10rem));
+  width: min(60vw, 52rem);
   aspect-ratio: 1;
   translate: 0 -50%;
   pointer-events: none;
@@ -2070,9 +2070,9 @@ h1 .word > span {
 @media (max-width: 960px) {
   .hero-orb {
     top: 0;
-    right: -22vw;
-    width: min(88vw, 30rem);
-    translate: 0 -6%;
+    right: -34vw;
+    width: min(112vw, 38rem);
+    translate: 0 -12%;
   }
 
   .hero-orb.is-ready {
