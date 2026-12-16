@@ -109,6 +109,26 @@ describe('the rendered page', () => {
     expect(body).not.toMatch(/Hamour|Sardine|Bureau/);
   });
 
+  it('shows the Arabic name in the logo, marked as Arabic and kept out of the accessibility tree', () => {
+    expect(body).toContain(
+      `<span class="brand-ar" lang="ar" dir="rtl" aria-hidden="true">${esc(
+        siteContent.profile.name.ar ?? '',
+      )}</span>`,
+    );
+  });
+
+  it('ships the contact bar hidden, with a booking link and a copy-email button', () => {
+    const dock =
+      body.match(/<aside class="contact-dock"[\s\S]*?<\/aside>/)?.[0] ?? '';
+    expect(dock).toMatch(/aria-label="Quick contact"[^>]* hidden>/);
+    expect(dock).toContain(
+      `href="${esc(bookingHref(PORTFOLIO, siteContent.profile.links))}"`,
+    );
+    expect(dock).toMatch(/data-copy-email="[^"@]+@[^"]+"/);
+    expect(dock).toContain('Copy email address');
+    expect(dock).toContain('role="status"');
+  });
+
   it('opens external links safely', () => {
     for (const tag of body.match(/<a [^>]*href="https?:[^>]*>/g) ?? []) {
       expect(tag).toContain('rel="noopener noreferrer"');

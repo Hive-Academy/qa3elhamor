@@ -155,13 +155,21 @@ const NAV = [
   ['about', 'About'],
 ] as const;
 
-const renderHeader = (name: string, booking: string): string => `
+const renderHeader = (
+  name: string,
+  nameAr: string | undefined,
+  booking: string,
+): string => `
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="scroll-progress" aria-hidden="true" data-progress></div>
   <header class="site-header" data-header>
     <div class="container header-inner">
       <a class="brand" href="#top" aria-label="${esc(name)}, back to top">
-        <span class="brand-mark" aria-hidden="true">${esc(initials(name))}</span>
+        ${
+          nameAr === undefined
+            ? `<span class="brand-mark" aria-hidden="true">${esc(initials(name))}</span>`
+            : `<span class="brand-ar" lang="ar" dir="rtl" aria-hidden="true">${esc(nameAr)}</span>`
+        }
         <span class="brand-name">${esc(name)}</span>
       </a>
       <nav class="site-nav" aria-label="Primary">
@@ -461,6 +469,39 @@ const renderFooter = (content: Content): string => `
     </div>
   </footer>`;
 
+const COPY_ICON =
+  '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="5.25" y="5.25" width="8" height="8" rx="1.75" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.75 3.25v-.5a1.5 1.5 0 0 0-1.5-1.5h-5a1.5 1.5 0 0 0-1.5 1.5v5a1.5 1.5 0 0 0 1.5 1.5h.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
+
+/**
+ * A small contact bar that stays at the bottom of the screen between the hero and the contact
+ * section. It ships `hidden`: the script shows it, so without JavaScript nothing changes.
+ */
+const renderDock = (
+  content: Content,
+  config: PortfolioConfig,
+  booking: string,
+): string => {
+  const name = t(content.profile.name);
+  const email = content.profile.links
+    .find((link) => link.kind === 'email')
+    ?.url.replace(/^mailto:/, '');
+  return `
+  <aside class="contact-dock" aria-label="Quick contact" data-dock hidden>
+    <span class="dock-avatar" aria-hidden="true">${esc(initials(name))}</span>
+    <span class="dock-text">
+      <span class="dock-title">${esc(config.contact.title)}</span>
+      <span class="dock-note"><span class="pulse" aria-hidden="true"></span>${esc(config.availability)}</span>
+    </span>
+    <a class="dock-book" href="${esc(booking)}"${linkAttrs(booking)} data-cta="dock">Book a call${ARROW}</a>${
+      email === undefined
+        ? ''
+        : `
+    <button class="dock-copy" type="button" data-copy-email="${esc(email)}">${COPY_ICON}<span class="visually-hidden">Copy email address</span></button>
+    <span class="dock-status" role="status" data-dock-status></span>`
+    }
+  </aside>`;
+};
+
 /** The full `<body>` contents. */
 export const renderBody = (
   content: Content,
@@ -468,7 +509,7 @@ export const renderBody = (
 ): string => {
   const booking = bookingHref(config, content.profile.links);
   const name = t(content.profile.name);
-  return `${renderHeader(name, booking)}
+  return `${renderHeader(name, content.profile.name.ar, booking)}
   <main id="main" tabindex="-1">
     <span id="top" class="anchor-top"></span>${renderHero(content, config, booking)}${renderMarquee(
       content.profile.skills,
@@ -479,7 +520,7 @@ export const renderBody = (
       content.resume,
       config,
     )}${renderAbout(content, config)}${renderContact(content, config, booking)}
-  </main>${renderFooter(content)}`;
+  </main>${renderFooter(content)}${renderDock(content, config, booking)}`;
 };
 
 /** `<head>` metadata: title, description, canonical, Open Graph, Twitter and JSON-LD. */
