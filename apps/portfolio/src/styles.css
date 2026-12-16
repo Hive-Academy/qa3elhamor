@@ -461,6 +461,24 @@ main:focus {
   filter: blur(10px);
 }
 
+/* The particle shape on the right of the hero, drawn by hero-orb.ts. */
+.hero-orb {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: max(0rem, calc((100% - var(--container)) / 2 - 3rem));
+  width: min(46vw, 38rem);
+  aspect-ratio: 1;
+  translate: 0 -54%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.4s ease 0.3s;
+}
+
+.hero-orb.is-ready {
+  opacity: 1;
+}
+
 .availability {
   display: inline-flex;
   align-items: center;
@@ -2032,6 +2050,7 @@ h1 .word > span {
 
 @media print {
   .contact-dock,
+  .hero-orb,
   .scroll-progress,
   .marquee,
   .site-header,
@@ -2045,5 +2064,18 @@ h1 .word > span {
   .cta {
     background: none;
     color: inherit;
+  }
+}
+
+@media (max-width: 960px) {
+  .hero-orb {
+    top: 0;
+    right: -22vw;
+    width: min(88vw, 30rem);
+    translate: 0 -6%;
+  }
+
+  .hero-orb.is-ready {
+    opacity: 0.38;
   }
 }

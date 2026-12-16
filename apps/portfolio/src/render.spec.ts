@@ -129,6 +129,12 @@ describe('the rendered page', () => {
     expect(dock).toContain('role="status"');
   });
 
+  it('puts a decorative canvas in the hero for the particle shape', () => {
+    expect(body).toMatch(
+      /<section class="hero"[^>]*>\s*<canvas class="hero-orb" aria-hidden="true" data-hero-orb><\/canvas>/,
+    );
+  });
+
   it('opens external links safely', () => {
     for (const tag of body.match(/<a [^>]*href="https?:[^>]*>/g) ?? []) {
       expect(tag).toContain('rel="noopener noreferrer"');

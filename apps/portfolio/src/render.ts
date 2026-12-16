@@ -193,6 +193,7 @@ const renderHero = (
   booking: string,
 ): string => `
     <section class="hero" aria-labelledby="hero-title">
+      <canvas class="hero-orb" aria-hidden="true" data-hero-orb></canvas>
       <div class="container">
         <p class="availability"><span class="pulse" aria-hidden="true"></span>${esc(config.availability)}</p>
         <p class="eyebrow">${esc(config.hero.eyebrow)}</p>
