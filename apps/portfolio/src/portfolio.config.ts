@@ -162,7 +162,7 @@ const X = 'https://x.com/AbdoK_Dev';
 export const PORTFOLIO: PortfolioConfig = {
   locale: 'en',
   siteUrl: 'https://abdallah-khalil.github.io/',
-  verification: {},
+  verification: { google: '0QDZRBMC_bvwBitP-ZXtlJj_NxJbDf_jOy7ASQ8TQzE' },
   meta: {
     title: 'Abdallah Khalil · AI Solutions Architect, creator of Ptah',
     socialTitle: 'Abdallah Khalil · I build AI tools in the open',
