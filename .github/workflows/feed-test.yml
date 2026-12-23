@@ -1,0 +1,21 @@
+name: Feed reader test (temporary)
+on:
+  push:
+    branches: [tmp/feed-reader-test]
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/feed/refresh.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: cat apps/portfolio/public/feed/feed.json && ls -la apps/portfolio/public/feed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: feed
+          path: apps/portfolio/public/feed
+          retention-days: 1
