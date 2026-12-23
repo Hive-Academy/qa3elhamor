@@ -20,6 +20,7 @@ attribute vec3 a, b;
 attribute vec4 rnd;
 uniform vec4 from, to;      // x, y (px, from the top left), half height (px), turn
 uniform float leave, arrive, time, margin, quiet, scale;
+uniform vec2 grain;         // symbol size in each of the two shapes
 uniform vec2 res, mouse, turn;
 uniform vec3 from1, from2, to1, to2;
 varying vec4 colour;
@@ -44,7 +45,7 @@ void main() {
   float here = smoothstep(lag, lag + .55, arrive);
   
   // Symbols the shape has no room for wait on the margins, and only a few of them show.
-  float spareA = step(5., a.z), spareB = step(5., b.z), few = step(rnd.x, .05);
+  float spareA = step(5., a.z), spareB = step(5., b.z), few = step(rnd.x, .03);
   vec3 p = place(a * (1. - spareA), from), q = place(b * (1. - spareB), to);
   float side = step(.5, rnd.y);
   float drift = fract(rnd.w + time * .006 * (.4 + rnd.z));
@@ -65,7 +66,7 @@ void main() {
   float z = mix(mix(p.z, 0., gone), q.z, here);
   float depth = clamp(z * .6 + .55, 0., 1.);
   float r = mix(from.z, to.z, step(.5, here));
-  float size = mix(clamp(r * .06, 7.5, 16.) * (.72 + .5 * rnd.z) * (.75 + .5 * depth), 11., loose);
+  float size = mix(clamp(r * .06, 8., 16.) * mix(grain.x, grain.y, step(.5, here)) * (.72 + .5 * rnd.z) * (.75 + .5 * depth), 11., loose);
   gl_Position = vec4(at.x / res.x * 2. - 1., 1. - at.y / res.y * 2., 0., 1.);
   gl_PointSize = size * scale;
 
@@ -73,15 +74,15 @@ void main() {
   vec3 tone = mix(one, two, step(.7, rnd.y * .6 + rnd.x * .5));
   float turning = step(.5, mix(from.w, to.w, step(.5, here)));
   float formed = mix(.62 + .38 * depth, .1 + .9 * depth * depth, turning);
-  // While a shape is formed, its spare symbols fade; on the way everything shows a little.
-  float resting = max(1. - leave, arrive);
-  float spare = mix(spareA, spareB, step(.5, arrive));
+  // Spare symbols fade, but for a few.
+  float spare = mix(spareA, spareB, smoothstep(.2, .8, arrive));
   // On a long section with no shape most of them fade too, so the margins stay calm.
   float idle = smoothstep(.85, 1., leave) * (1. - smoothstep(0., .15, arrive));
-  float waiting = quiet * (.35 + .65 * rnd.y) * mix(1., few, resting * spare) * mix(1., step(rnd.x, .16), idle);
+  float waiting = quiet * (.35 + .65 * rnd.y) * mix(1., few, spare) * mix(1., step(rnd.x, .1), idle);
   // On the way they may cross a paragraph, so they are at their faintest there.
   float shown = mix(formed, waiting, loose) * (1. - .78 * 4. * loose * (1. - loose));
-  colour = vec4(tone, shown);
+  // Finer symbols have thinner strokes, so they get more ink.
+  colour = vec4(tone, shown * mix(1., 2., (1. - loose) * step(mix(grain.x, grain.y, step(.5, here)), .9)));
   glyph = floor(rnd.z * 31.99);
   roll = (rnd.w - .5) * mix(.7, 2., loose);
 }`;
@@ -97,7 +98,7 @@ void main() {
   q = mat2(c, -s, s, c) * q;
   if (max(abs(q.x), abs(q.y)) > .5) discard;
   vec2 cell = vec2(mod(glyph, 8.), floor(glyph / 8.));
-  float ink = texture2D(atlas, (cell + q + .5) / vec2(8., 4.)).a * colour.a;
+  float ink = min(texture2D(atlas, (cell + q + .5) / vec2(8., 4.)).a * colour.a, 1.);
   if (ink < .02) discard;
   gl_FragColor = vec4(colour.rgb * ink, ink);
 }`;
@@ -214,20 +215,20 @@ export const setUpCodeField = async (): Promise<void> => {
   // The symbols and the name are drawn with the page's own fonts.
   await Promise.all([
     document.fonts.load("700 56px 'JetBrains Mono Variable'", '{}'),
-    document.fonts.load("700 100px 'Aref Ruqaa Name'", name),
+    document.fonts.load("700 100px 'Alexandria Arabic'", name),
   ]).catch(() => undefined);
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   const small = window.matchMedia('(max-width: 820px)');
   // Fewer symbols on small screens keeps phones cool.
-  const count = small.matches ? 1300 : 2800;
+  const count = small.matches ? 2200 : 4600;
 
   gl.useProgram(program);
   const uniform = (key: string): WebGLUniformLocation | null =>
     gl.getUniformLocation(program, key);
   const u = Object.fromEntries(
-    'from to leave arrive time margin quiet scale res mouse turn from1 from2 to1 to2'
+    'from to leave arrive time margin quiet scale grain res mouse turn from1 from2 to1 to2'
       .split(' ')
       .map((key) => [key, uniform(key)]),
   );
@@ -274,6 +275,7 @@ export const setUpCodeField = async (): Promise<void> => {
       (element.dataset['stage'] ?? 'sphere') as ShapeName,
       count,
       name,
+      element.clientWidth < 520,
     );
     return {
       element,
@@ -366,6 +368,7 @@ export const setUpCodeField = async (): Promise<void> => {
     // On a phone the margins are a finger wide, so what waits there is barely visible.
     gl.uniform1f(u['quiet'], margin > 60 ? 0.42 : 0.12);
     gl.uniform1f(u['scale'], scale);
+    gl.uniform2f(u['grain'], from.shape.grain, to.shape.grain);
     gl.uniform2f(u['res'], width, height);
     gl.uniform2f(u['mouse'], pointer.x, pointer.y);
     gl.uniform2f(u['turn'], pointer.ex, pointer.ey);

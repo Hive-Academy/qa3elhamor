@@ -1094,10 +1094,10 @@ main .container,
 /* ---------- Find me ---------- */
 
 .name-stage {
-  --p1: #45b98f;
-  --p2: #ece8de;
+  --p1: #5fcba2;
+  --p2: #f6f3ea;
   min-height: 0;
-  height: clamp(9rem, 24vw, 17rem);
+  height: clamp(17rem, 24vw, 19rem);
   margin-bottom: 1.5rem;
 }
 

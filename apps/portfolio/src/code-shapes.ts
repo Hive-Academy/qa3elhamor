@@ -14,6 +14,8 @@ export interface Shape {
   readonly aspect: number;
   /** 1 turns all the way round; less is how far a flat shape sways, so its edge never shows. */
   readonly turn: number;
+  /** Symbol size against the usual one: fine letters need finer symbols. */
+  readonly grain: number;
 }
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -27,9 +29,15 @@ export const dice = (seed: number): (() => number) => {
   };
 };
 
-const sphere = (count: number): Shape => {
+/** A point with this z has no place in the shape: it stays on the margins (code-field.ts). */
+const SPARE = 9;
+
+const sphere = (total: number): Shape => {
   const rnd = dice(7);
-  const points = new Float32Array(count * 3);
+  const points = new Float32Array(total * 3);
+  // The rest wait for the name, the one shape that needs them all.
+  const count = Math.round(total * 0.6);
+  for (let i = count; i < total; i += 1) points[i * 3 + 2] = SPARE;
   const onRings = Math.floor(count * 0.14);
   const golden = Math.PI * (3 - Math.sqrt(5));
   const radius = 0.78;
@@ -61,11 +69,9 @@ const sphere = (count: number): Shape => {
       i * 3,
     );
   }
-  return { points, aspect: 1, turn: 1 };
+  return { points, aspect: 1, turn: 1, grain: 1 };
 };
 
-/** A point with this z has no place in the shape: it stays on the margins (code-field.ts). */
-const SPARE = 9;
 /** Room each symbol gets, as a share of the shape's half height, so they stay readable. */
 const ROOM = 0.037;
 
@@ -75,8 +81,9 @@ const drawn = (
   aspect: number,
   depth: number,
   draw: (ctx: Ctx) => void,
+  grain = 1,
 ): Shape => {
-  const half = 128;
+  const half = grain < 1 ? 256 : 128;
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(half * 2 * aspect);
   canvas.height = half * 2;
@@ -84,7 +91,7 @@ const drawn = (
   // A wide shape sways less, or its far end would shrink too much.
   const turn = Math.min(0.4, 0.38 / aspect);
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return { points, aspect, turn };
+  if (!ctx) return { points, aspect, turn, grain };
   ctx.translate(canvas.width / 2, half);
   ctx.scale(half, half);
   ctx.lineCap = 'round';
@@ -96,7 +103,7 @@ const drawn = (
   for (let i = 3; i < data.length; i += 4) if (data[i] >= 128) painted += 1;
   const wanted = Math.min(
     count,
-    Math.round(painted / (half * half) / (ROOM * ROOM)),
+    Math.round(painted / (half * half) / (ROOM * grain) ** 2),
   );
 
   // A low-discrepancy walk over the box: even coverage with no clumps and no grid.
@@ -116,7 +123,7 @@ const drawn = (
     found += 1;
   }
   for (let i = found; i < count; i += 1) points[i * 3 + 2] = SPARE;
-  return { points, aspect, turn };
+  return { points, aspect, turn, grain };
 };
 
 const line = (ctx: Ctx, width: number, path: string): void => {
@@ -195,32 +202,56 @@ const branch = (count: number): Shape =>
     }
   });
 
-/** The name from the logo, in the logo's own letters. */
-const name = (count: number, text: string): Shape =>
-  drawn(count, 2.35, 0.16, (ctx) => {
-    ctx.direction = 'rtl';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    // Text drawn at a unit scale is hinted away to nothing, so it is drawn large and scaled down.
-    const size = 100;
-    ctx.font = `700 ${size}px 'Aref Ruqaa Name', serif`;
-    const box = ctx.measureText(text);
-    const width = box.actualBoundingBoxLeft + box.actualBoundingBoxRight;
-    const height = box.actualBoundingBoxAscent + box.actualBoundingBoxDescent;
-    const fit = Math.min(4.6 / width, 1.94 / height);
-    ctx.scale(fit, fit);
-    ctx.lineWidth = 2;
-    const x = (box.actualBoundingBoxLeft - box.actualBoundingBoxRight) / 2;
-    const y = (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2;
-    ctx.fillText(text, x, y);
-    ctx.strokeText(text, x, y);
-  });
+/**
+ * The name, in the page's plain Arabic letters. The logo's calligraphy is too tight for symbols:
+ * its dal closes up against the alef. The symbols are finer here and it hardly sways, since the
+ * dots and joins are what make it readable. Where there is little width it takes two lines.
+ */
+const name = (count: number, text: string, narrow: boolean): Shape => {
+  const lines = narrow ? text.split(' ') : [text];
+  const aspect = narrow ? 1.2 : 2.55;
+  const shape = drawn(
+    count,
+    aspect,
+    0.04,
+    (ctx) => {
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'center';
+      // Text at a unit scale is hinted away to nothing, so it is drawn large and scaled down.
+      ctx.font = "700 100px 'Alexandria Arabic', sans-serif";
+      const rows = lines.map((line) => {
+        const size = ctx.measureText(line);
+        return {
+          line,
+          width: size.width,
+          up: size.actualBoundingBoxAscent,
+          down: size.actualBoundingBoxDescent,
+        };
+      });
+      const gap = 22;
+      const tall =
+        rows.reduce((sum, row) => sum + row.up + row.down, 0) +
+        gap * (rows.length - 1);
+      const wide = Math.max(...rows.map((row) => row.width));
+      const fit = Math.min((aspect * 1.96) / wide, 1.96 / tall);
+      ctx.scale(fit, fit);
+      let top = -tall / 2;
+      for (const row of rows) {
+        ctx.fillText(row.line, 0, top + row.up);
+        top += row.up + row.down + gap;
+      }
+    },
+    0.5,
+  );
+  return { ...shape, turn: 0.05 };
+};
 
 export const buildShape = (
   shape: ShapeName,
   count: number,
   text: string,
+  narrow = false,
 ): Shape =>
   shape === 'name'
-    ? name(count, text)
+    ? name(count, text, narrow)
     : { sphere, play, ankh, cup, house, branch }[shape](count);
