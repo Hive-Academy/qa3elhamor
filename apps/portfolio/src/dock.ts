@@ -43,6 +43,7 @@ export const setUpDock = (): void => {
   const copy = dock.querySelector<HTMLButtonElement>('[data-copy-email]');
   const status = dock.querySelector<HTMLElement>('[data-dock-status]');
   const email = copy?.dataset['copyEmail'];
+  const copied = copy?.dataset['copied'] ?? '';
   if (!copy || !status || email === undefined) return;
 
   let timer: number | undefined;
@@ -62,7 +63,7 @@ export const setUpDock = (): void => {
       return;
     }
     navigator.clipboard.writeText(email).then(
-      () => say('Email copied'),
+      () => say(copied),
       () => {
         window.location.href = `mailto:${email}`;
       },

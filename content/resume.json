@@ -18,17 +18,20 @@
       },
       "summary": {
         "en": "Co-founded the company and lead its technical direction, building the engineering team behind its AI-native SaaS platforms.",
-        "ar": "شارك في تأسيس الشركة ويقود توجهها التقني، ويبني الفريق الهندسي وراء منصاتها السحابية القائمة على الذكاء الاصطناعي."
+        "ar": "المشاركة في تأسيس الشركة وقيادة اتجاهها التقني، وبناء الفريق الهندسي ورا منصات SaaS القايمة على الذكاء الاصطناعي."
       },
       "highlights": [
         {
-          "en": "Architect production SaaS end to end with NestJS 11, Angular 21, Nx and LangGraph."
+          "en": "Architect production SaaS end to end with NestJS 11, Angular 21, Nx and LangGraph.",
+          "ar": "تصميم منصات SaaS كاملة لحد التشغيل الفعلي بـ NestJS 11 وAngular 21 وNx وLangGraph."
         },
         {
-          "en": "Set engineering principles around reliability, type safety, enforced module boundaries and rigorous automated testing."
+          "en": "Set engineering principles around reliability, type safety, enforced module boundaries and rigorous automated testing.",
+          "ar": "وضع قواعد هندسية أساسها الاعتمادية وسلامة الأنواع والحدود الواضحة بين أجزاء النظام والاختبارات الآلية."
         },
         {
-          "en": "Build and mentor the engineering team behind its AI-native SaaS platforms."
+          "en": "Build and mentor the engineering team behind its AI-native SaaS platforms.",
+          "ar": "بناء الفريق الهندسي ورا المنصات دي وتدريبه."
         }
       ],
       "tech": [
@@ -52,7 +55,7 @@
       "companyUrl": "https://getprio.com",
       "role": {
         "en": "Lead Software Development Engineer",
-        "ar": "مهندس برمجيات رائد"
+        "ar": "مهندس برمجيات وقائد فريق"
       },
       "location": {
         "en": "Remote",
@@ -64,17 +67,20 @@
       },
       "summary": {
         "en": "Directed the SDLC for key enterprise products, owning architecture and deployment.",
-        "ar": "أدار دورة حياة تطوير البرمجيات لمنتجات مؤسسية رئيسية، مسؤولًا عن المعمارية والنشر."
+        "ar": "قيادة دورة تطوير البرمجيات لمنتجات مؤسسية رئيسية، من المعمارية لحد النشر."
       },
       "highlights": [
         {
-          "en": "Architected the company's SaaS platform and onboarded the Egyptian engineering team."
+          "en": "Architected the company's SaaS platform and onboarded the Egyptian engineering team.",
+          "ar": "تصميم منصة SaaS الخاصة بالشركة، وضم الفريق الهندسي المصري ليها."
         },
         {
-          "en": "Drove adoption of micro-frontends and strictly typed backends across products."
+          "en": "Drove adoption of micro-frontends and strictly typed backends across products.",
+          "ar": "نقل المنتجات لـ micro-frontends وباك إند صارم الأنواع."
         },
         {
-          "en": "Mentored senior engineers and implemented CI/CD pipelines to shorten time to market."
+          "en": "Mentored senior engineers and implemented CI/CD pipelines to shorten time to market.",
+          "ar": "تدريب مهندسين كبار، وبناء خطوط CI/CD عشان المنتج يوصل السوق أسرع."
         }
       ],
       "tech": [
@@ -97,7 +103,7 @@
       },
       "role": {
         "en": "Senior Full Stack Developer",
-        "ar": "مطوّر برمجيات متكامل أول"
+        "ar": "مطوّر Full Stack أول"
       },
       "location": {
         "en": "Remote",
@@ -109,17 +115,20 @@
       },
       "summary": {
         "en": "Delivered high-performance web applications and modernised legacy systems for international startups.",
-        "ar": "قدّم تطبيقات ويب عالية الأداء وحدّث أنظمة قديمة لشركات ناشئة دولية."
+        "ar": "تنفيذ تطبيقات ويب عالية الأداء وتحديث أنظمة قديمة لشركات ناشئة دولية."
       },
       "highlights": [
         {
-          "en": "Built complex Node.js, NestJS and .NET Core backends for international startups."
+          "en": "Built complex Node.js, NestJS and .NET Core backends for international startups.",
+          "ar": "بناء باك إند معقد بـ Node.js وNestJS و‎.NET Core لشركات ناشئة دولية."
         },
         {
-          "en": "Delivered complex Angular/RxJS user interfaces and modernised legacy systems."
+          "en": "Delivered complex Angular/RxJS user interfaces and modernised legacy systems.",
+          "ar": "تنفيذ واجهات Angular وRxJS معقدة، وتحديث أنظمة قديمة."
         },
         {
-          "en": "Clients included World of Systems & Softwares (Saudi Arabia)."
+          "en": "Clients included World of Systems & Softwares (Saudi Arabia).",
+          "ar": "من العملاء: World of Systems & Softwares في السعودية."
         }
       ],
       "tech": [
@@ -141,7 +150,7 @@
       },
       "role": {
         "en": "Full Stack Web Developer",
-        "ar": "مطوّر ويب متكامل"
+        "ar": "مطوّر ويب Full Stack"
       },
       "location": {
         "en": "Egypt",
@@ -153,14 +162,16 @@
       },
       "summary": {
         "en": "Built data-intensive web applications and real-time tracking automation for enterprise systems.",
-        "ar": "بنى تطبيقات ويب كثيفة البيانات وأتمتة للتتبع اللحظي لأنظمة مؤسسية."
+        "ar": "بناء تطبيقات ويب كثيفة البيانات وأتمتة للتتبع اللحظي لأنظمة مؤسسية."
       },
       "highlights": [
         {
-          "en": "Developed data-intensive web apps with AngularJS and ASP.NET Web API."
+          "en": "Developed data-intensive web apps with AngularJS and ASP.NET Web API.",
+          "ar": "تطوير تطبيقات ويب كثيفة البيانات بـ AngularJS وASP.NET Web API."
         },
         {
-          "en": "Built Windows services for real-time data tracking and monitoring automation."
+          "en": "Built Windows services for real-time data tracking and monitoring automation.",
+          "ar": "بناء Windows services للتتبع اللحظي للبيانات وأتمتة المراقبة."
         }
       ],
       "tech": [

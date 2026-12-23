@@ -31,10 +31,15 @@ if (!existsSync(resolve(distDir, 'index.html'))) {
 }
 
 // The public site must ship with its policy; see tools/deploy/csp.ts and docs/security.md.
-const policy = CSP_META_PATTERN.exec(readFileSync(resolve(distDir, 'index.html'), 'utf8'))?.[1];
-if (policy === undefined || !policy.includes("default-src 'self'")) {
-  console.error('prepare-artefact: index.html has no Content-Security-Policy <meta>. Was it built by web:build?');
-  process.exit(2);
+// `ar/index.html` is the Arabic page of apps/portfolio; apps/web has none.
+let policy: string | undefined;
+for (const page of ['ar/index.html', 'index.html']) {
+  if (!existsSync(resolve(distDir, page))) continue;
+  policy = CSP_META_PATTERN.exec(readFileSync(resolve(distDir, page), 'utf8'))?.[1];
+  if (policy === undefined || !policy.includes("default-src 'self'")) {
+    console.error(`prepare-artefact: ${page} has no Content-Security-Policy <meta>. Was it built by web:build?`);
+    process.exit(2);
+  }
 }
 
 const removed: string[] = [];

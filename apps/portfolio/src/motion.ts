@@ -14,6 +14,7 @@ const REVEAL_TARGETS = [
   '.about-bio',
   '.stack h3',
   '.skill-group',
+  '.question',
   '.cta-inner > :not(.stage)',
 ].join(',');
 

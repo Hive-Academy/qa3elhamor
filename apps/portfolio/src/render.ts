@@ -7,24 +7,32 @@
  * is emitted raw.
  */
 import {
+  LOCALES,
   localize,
   sortProjects,
   type Content,
+  type Locale,
+  type LocalizedText,
   type ProjectItem,
   type ResumeEntry,
   type SkillGroup,
 } from '@qa3elhamor/content-domain';
 import type { ShapeName } from './code-shapes.js';
 import { videoUrl, type Feed, type Repo, type Video } from './feed.js';
-import type {
-  Action,
-  PortfolioConfig,
-  Product,
-  SocialKind,
+import {
+  LOCALE_PATHS,
+  type Action,
+  type PortfolioConfig,
+  type Product,
+  type SocialKind,
+  type UiText,
 } from './portfolio.config.js';
 
-const t = (text: { readonly en: string; readonly ar?: string }): string =>
-  localize(text, 'en');
+type Translate = (text: LocalizedText) => string;
+const translator =
+  ({ locale }: PortfolioConfig): Translate =>
+  (text) =>
+    localize(text, locale);
 
 /** HTML-escapes text for element content and double-quoted attributes. */
 export const esc = (value: string): string =>
@@ -35,35 +43,25 @@ export const esc = (value: string): string =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-const MONTHS = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
+type Dates = Pick<UiText, 'months' | 'present'>;
 
 /** `2019-01` → `Jan 2019`. */
-export const formatYearMonth = (value: string): string => {
+export const formatYearMonth = (value: string, ui: Dates): string => {
   const [year, month] = value.split('-');
-  const index = Number(month) - 1;
-  return MONTHS[index] !== undefined ? `${MONTHS[index]} ${year}` : value;
+  const name = ui.months[Number(month) - 1];
+  return name !== undefined ? `${name} ${year}` : value;
 };
 
-export const formatPeriod = (period: ResumeEntry['period']): string =>
-  `${formatYearMonth(period.start)} – ${period.end === undefined ? 'Present' : formatYearMonth(period.end)}`;
+export const formatPeriod = (
+  period: ResumeEntry['period'],
+  ui: Dates,
+): string =>
+  `${formatYearMonth(period.start, ui)} – ${period.end === undefined ? ui.present : formatYearMonth(period.end, ui)}`;
 
 /** `2026-12-22` → `22 Dec 2026`. */
-export const formatDay = (value: string): string => {
+export const formatDay = (value: string, ui: Dates): string => {
   const [year, month, day] = value.split('-');
-  return `${Number(day)} ${formatYearMonth(`${year}-${month}`)}`;
+  return `${Number(day)} ${formatYearMonth(`${year}-${month}`, ui)}`;
 };
 
 const isExternal = (href: string): boolean => /^https?:\/\//.test(href);
@@ -83,10 +81,13 @@ export const splitWords = (value: string): string =>
     .split(/(\*[^*]+\*)/)
     .flatMap((part) => {
       const emphasised = part.startsWith('*') && part.endsWith('*');
-      return (emphasised ? part.slice(1, -1) : part)
-        .split(/\s+/)
-        .filter(Boolean)
-        .map((word) => (emphasised ? `<em>${esc(word)}</em>` : esc(word)));
+      return (
+        (emphasised ? part.slice(1, -1) : part)
+          // A no-break space keeps two words in one box, so they stay on one line.
+          .split(/[ \t\n]+/)
+          .filter(Boolean)
+          .map((word) => (emphasised ? `<em>${esc(word)}</em>` : esc(word)))
+      );
     })
     .map((word) => `<span class="word"><span>${word}</span></span>`)
     .join(' ');
@@ -122,7 +123,7 @@ const STAR =
   '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1.7l1.9 4 4.4.6-3.2 3 .8 4.4L8 11.6l-3.9 2.1.8-4.4-3.2-3 4.4-.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 
 const tags = (items: readonly string[], className = 'tags'): string =>
-  `<ul class="${className}" role="list">${items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>`;
+  `<ul class="${className}" role="list">${items.map((item) => `<li dir="auto">${esc(item)}</li>`).join('')}</ul>`;
 
 const sectionHead = (
   id: string,
@@ -143,20 +144,20 @@ const button = (
   action: Action,
   variant: 'primary' | 'ghost',
   where: string,
-  stars?: number,
+  stars?: { readonly label: string; readonly count: number },
 ): string =>
   `<a class="btn btn-${variant}" href="${esc(action.href)}"${linkAttrs(action.href)} data-cta="${esc(where)}">${esc(action.label)}${
     stars === undefined
       ? variant === 'primary'
         ? ARROW
         : ''
-      : `<span class="btn-stars">${STAR}<span class="visually-hidden">Stars: </span>${stars}</span>`
+      : `<span class="btn-stars">${STAR}<span class="visually-hidden">${esc(stars.label)}</span>${stars.count}</span>`
   }</a>`;
 
 const buttons = (
   actions: readonly Action[],
   where: string,
-  starred?: Repo,
+  starred?: { readonly repo?: Repo; readonly label: string },
 ): string =>
   `<div class="actions">
           ${actions
@@ -165,7 +166,9 @@ const buttons = (
                 action,
                 index === 0 ? 'primary' : 'ghost',
                 where,
-                action.href === starred?.url ? starred.stars : undefined,
+                starred?.repo !== undefined && action.href === starred.repo.url
+                  ? { label: starred.label, count: starred.repo.stars }
+                  : undefined,
               ),
             )
             .join('\n          ')}
@@ -175,49 +178,64 @@ const buttons = (
 const stage = (shape: ShapeName, className = ''): string =>
   `<div class="stage${className === '' ? '' : ` ${className}`}" data-stage="${shape}" aria-hidden="true"></div>`;
 
-const NAV = [
-  ['videos', 'Videos'],
-  ['ptah', 'Ptah'],
-  ['2hwa', '2hwa'],
-  ['open-source', 'Open source'],
-  ['about', 'About'],
-] as const;
+/** The address of a page inside the site, whatever folder the site is served from. */
+const pagePath = (config: PortfolioConfig, locale: Locale): string =>
+  new URL(LOCALE_PATHS[locale], config.siteUrl).pathname;
+
+/** The other language, in its own words. A plain link: nobody is sent there unasked. */
+const LANGUAGE_NAMES: Readonly<Record<Locale, string>> = {
+  en: 'English',
+  ar: 'عربي',
+};
+const renderLanguages = (config: PortfolioConfig): string =>
+  LOCALES.filter((locale) => locale !== config.locale)
+    .map(
+      (locale) =>
+        `<a class="lang-switch" href="${esc(pagePath(config, locale))}" hreflang="${locale}" lang="${locale}" dir="${locale === 'ar' ? 'rtl' : 'ltr'}">${LANGUAGE_NAMES[locale]}</a>`,
+    )
+    .join('');
 
 const renderHeader = (
-  name: string,
-  nameAr: string | undefined,
+  { name: names }: Content['profile'],
   config: PortfolioConfig,
-): string => `
-  <a class="skip-link" href="#main">Skip to content</a>
+): string => {
+  const { ui } = config;
+  const name = localize(names, config.locale);
+  const nameEn = names.en;
+  const nameAr = names.ar;
+  return `
+  <a class="skip-link" href="#main">${esc(config.ui.skip)}</a>
   <canvas class="code-field" aria-hidden="true" data-code-field data-name="${esc(nameAr ?? name)}"></canvas>
   <div class="scroll-progress" aria-hidden="true" data-progress></div>
   <header class="site-header" data-header>
     <div class="container header-inner">
-      <a class="brand" href="#top" aria-label="${esc(name)}, back to top">
+      <a class="brand" href="#top" aria-label="${esc(name)}, ${esc(config.ui.backToTop)}">
         ${
           nameAr === undefined
             ? `<span class="brand-mark" aria-hidden="true">${esc(initials(name))}</span>`
             : `<span class="brand-ar" lang="ar" dir="rtl" aria-hidden="true">${esc(nameAr)}</span>`
         }
-        <span class="brand-name">${esc(name)}</span>
+        <span class="brand-name" lang="en" dir="ltr">${esc(nameEn)}</span>
       </a>
-      <nav class="site-nav" aria-label="Primary">
+      <nav class="site-nav" aria-label="${esc(ui.primaryNav)}">
         <ul role="list" id="nav-list" data-nav>
-          ${NAV.map(([id, label]) => `<li><a href="#${id}">${label}</a></li>`).join('\n          ')}
+          ${ui.nav.map(([id, label]) => `<li><a href="#${esc(id)}">${esc(label)}</a></li>`).join('\n          ')}
         </ul>
       </nav>
       <div class="header-actions">
-        ${button({ label: 'Subscribe', href: config.channel.subscribeUrl }, 'primary', 'header')}
+        ${renderLanguages(config)}
+        ${button({ label: ui.subscribe, href: config.channel.subscribeUrl }, 'primary', 'header')}
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-list" data-nav-toggle>
-          <span class="visually-hidden">Menu</span>
+          <span class="visually-hidden">${esc(ui.menu)}</span>
           <span class="nav-toggle-bars" aria-hidden="true"></span>
         </button>
       </div>
     </div>
   </header>`;
+};
 
 const renderSocialIcons = (config: PortfolioConfig): string => `
-        <ul class="social-row" role="list" aria-label="Social accounts">
+        <ul class="social-row" role="list" aria-label="${esc(config.ui.socialAccounts)}">
           ${config.socials
             .map(
               (social) =>
@@ -235,7 +253,7 @@ const renderHero = (config: PortfolioConfig, feed: Feed): string => {
         ${
           latest === undefined
             ? ''
-            : `<a class="latest" href="${esc(videoUrl(latest))}"${linkAttrs(videoUrl(latest))} data-cta="latest"><span class="pulse" aria-hidden="true"></span><span class="latest-label">New video</span><bdi class="latest-title" dir="auto">${esc(latest.title)}</bdi></a>`
+            : `<a class="latest" href="${esc(videoUrl(latest))}"${linkAttrs(videoUrl(latest))} data-cta="latest"><span class="pulse" aria-hidden="true"></span><span class="latest-label">${esc(config.ui.newVideo)}</span><bdi class="latest-title" dir="auto">${esc(latest.title)}</bdi></a>`
         }
         <p class="eyebrow">${esc(config.hero.eyebrow)}</p>
         <h1 id="hero-title">${splitWords(config.hero.title)}</h1>
@@ -259,12 +277,12 @@ const renderMarquee = (groups: readonly SkillGroup[]): string => {
     .map((skill) => `<span>${esc(skill)}</span>`)
     .join('<i class="marquee-dot"></i>');
   return `
-    <div class="marquee" aria-hidden="true">
+    <div class="marquee" aria-hidden="true" dir="ltr">
       <div class="marquee-track"><div class="marquee-run">${run}<i class="marquee-dot"></i></div><div class="marquee-run">${run}<i class="marquee-dot"></i></div></div>
     </div>`;
 };
 
-const renderVideo = (video: Video, index: number): string => {
+const renderVideo = (video: Video, index: number, ui: UiText): string => {
   const [w, h] = index === 0 ? [1280, 720] : [640, 360];
   // The first letter decides, so the title and its date sit on the same side.
   const dir = /^[^A-Za-z]*[\u0590-\u08ff]/.test(video.title) ? 'rtl' : 'ltr';
@@ -272,7 +290,7 @@ const renderVideo = (video: Video, index: number): string => {
             <a dir="${dir}" href="${esc(videoUrl(video))}"${linkAttrs(videoUrl(video))}>
               <span class="video-frame"><img src="/feed/${esc(video.id)}.jpg" alt="" width="${w}" height="${h}" loading="lazy" decoding="async" /><span class="video-play" aria-hidden="true"></span></span>
               <h3>${esc(video.title)}</h3>
-              <p><time dir="ltr" datetime="${esc(video.published)}">${esc(formatDay(video.published))}</time></p>
+              <p><time dir="auto" datetime="${esc(video.published)}">${esc(formatDay(video.published, ui))}</time></p>
             </a>
           </li>`;
 };
@@ -285,8 +303,14 @@ const renderChannel = (config: PortfolioConfig, feed: Feed): string => `
             ${sectionHead('videos', config.channel.title, config.channel.lead, 1)}
             ${buttons(
               [
-                { label: 'Subscribe', href: config.channel.subscribeUrl },
-                { label: 'All videos', href: `${config.channel.url}/videos` },
+                {
+                  label: config.ui.subscribe,
+                  href: config.channel.subscribeUrl,
+                },
+                {
+                  label: config.ui.allVideos,
+                  href: `${config.channel.url}/videos`,
+                },
               ],
               'videos',
             )}
@@ -297,22 +321,28 @@ const renderChannel = (config: PortfolioConfig, feed: Feed): string => `
           feed.videos.length === 0
             ? ''
             : `<ul class="videos" role="list">
-          ${feed.videos.map(renderVideo).join('\n          ')}
+          ${feed.videos.map((video, index) => renderVideo(video, index, config.ui)).join('\n          ')}
         </ul>`
         }
       </div>
     </section>`;
 
-const renderProduct = (product: Product, index: number, feed: Feed): string => {
+const renderProduct = (
+  product: Product,
+  index: number,
+  config: PortfolioConfig,
+  feed: Feed,
+): string => {
+  const otherLocale = config.locale === 'ar' ? 'en' : 'ar';
   const repo = feed.github.repos.find((item) => item.name === product.repo);
   return `
     <section class="section product product-${esc(product.id)}" id="${esc(product.id)}" aria-labelledby="${esc(product.id)}-title">
       <div class="container split${index % 2 === 0 ? ' split-flip' : ''}">
         <div class="product-text">
           <p class="product-name">${esc(product.name)}${
-            product.nameAr === undefined
+            product.otherName === undefined
               ? ''
-              : ` <span lang="ar" dir="rtl">${esc(product.nameAr)}</span>`
+              : ` <span class="product-other" lang="${otherLocale}" dir="${otherLocale === 'ar' ? 'rtl' : 'ltr'}">${esc(product.otherName)}</span>`
           }<span class="badge">${esc(product.badge)}</span></p>
           <h2 id="${esc(product.id)}-title">${esc(product.title)}</h2>
           ${product.lineAr === undefined ? '' : `<p class="product-line" lang="ar" dir="rtl">${esc(product.lineAr)}</p>`}
@@ -324,7 +354,7 @@ const renderProduct = (product: Product, index: number, feed: Feed): string => {
             ${product.facts.map((fact) => `<li>${esc(fact)}</li>`).join('\n            ')}
           </ul>`
           }
-          ${buttons(product.actions, product.id, repo)}
+          ${buttons(product.actions, product.id, { repo, label: config.ui.stars })}
         </div>
         ${stage(product.shape)}
       </div>
@@ -333,18 +363,22 @@ const renderProduct = (product: Product, index: number, feed: Feed): string => {
 
 const renderRepo = (
   repo: Repo,
-  notes: PortfolioConfig['openSource']['notes'],
+  { locale, openSource: { notes }, ui }: PortfolioConfig,
 ): string => {
-  const about = repo.description || notes[repo.name];
+  const note = notes[repo.name];
+  const about =
+    locale === 'en'
+      ? repo.description || note
+      : (note ?? (repo.description || undefined));
   return `<li class="repo">
             <a href="${esc(repo.url)}"${linkAttrs(repo.url)}>
-              <h3>${esc(repo.name)}</h3>
-              ${about === undefined ? '' : `<p class="repo-about">${esc(about)}</p>`}
+              <h3><bdi>${esc(repo.name)}</bdi></h3>
+              ${about === undefined ? '' : `<p class="repo-about" dir="auto">${esc(about)}</p>`}
               <p class="repo-meta">${repo.language === '' ? '' : `<span>${esc(repo.language)}</span>`}${
                 repo.stars === 0
                   ? ''
-                  : `<span class="repo-stars">${STAR}<span class="visually-hidden">Stars: </span>${repo.stars}</span>`
-              }<span>Updated ${esc(formatYearMonth(repo.updated))}</span></p>
+                  : `<span class="repo-stars">${STAR}<span class="visually-hidden">${esc(ui.stars)}</span>${repo.stars}</span>`
+              }<span>${esc(ui.updated)} ${esc(formatYearMonth(repo.updated, ui))}</span></p>
             </a>
           </li>`;
 };
@@ -359,8 +393,8 @@ const renderOpenSource = (config: PortfolioConfig, feed: Feed): string => `
               feed.github.stars === 0
                 ? ''
                 : `<dl class="proof">
-              <div class="proof-item"><dt>public projects</dt><dd data-count>${feed.github.count}</dd></div>
-              <div class="proof-item"><dt>stars between them</dt><dd data-count>${feed.github.stars}</dd></div>
+              <div class="proof-item"><dt>${esc(config.ui.publicProjects)}</dt><dd data-count>${feed.github.count}</dd></div>
+              <div class="proof-item"><dt>${esc(config.ui.totalStars)}</dt><dd data-count>${feed.github.stars}</dd></div>
             </dl>`
             }
             ${buttons(config.openSource.actions, 'open-source')}
@@ -368,17 +402,10 @@ const renderOpenSource = (config: PortfolioConfig, feed: Feed): string => `
           ${stage('branch')}
         </div>
         <ul class="repos" role="list">
-          ${feed.github.repos.map((repo) => renderRepo(repo, config.openSource.notes)).join('\n          ')}
+          ${feed.github.repos.map((repo) => renderRepo(repo, config)).join('\n          ')}
         </ul>
       </div>
     </section>`;
-
-const projectLinkLabel = (kind: string): string =>
-  kind === 'repo'
-    ? 'Source on GitHub'
-    : kind === 'case-study'
-      ? 'Read the case study'
-      : 'Visit the site';
 
 const hostOf = (url: string): string => {
   try {
@@ -392,12 +419,15 @@ const renderProject = (
   project: ProjectItem,
   index: number,
   all: readonly ProjectItem[],
+  config: PortfolioConfig,
 ): string => {
+  const t = translator(config);
+  const { ui } = config;
   const title = t(project.title);
   const pad = (value: number): string => String(value).padStart(2, '0');
   return `<article class="project" aria-labelledby="project-${esc(project.id)}">
           <div class="project-aside">
-            <p class="project-index" aria-hidden="true">${pad(index + 1)}<span> / ${pad(all.length)}</span></p>
+            ${all.length < 2 ? '' : `<p class="project-index" aria-hidden="true">${pad(index + 1)}<span> / ${pad(all.length)}</span></p>`}
             ${project.role === undefined ? '' : `<p class="project-role">${esc(t(project.role))}</p>`}
             <ul class="project-links" role="list">
               ${project.links
@@ -405,9 +435,9 @@ const renderProject = (
                   (link) =>
                     `<li><a href="${esc(link.url)}"${linkAttrs(link.url)}>${esc(
                       link.label === undefined
-                        ? projectLinkLabel(link.kind)
+                        ? ui.projectLinks[link.kind]
                         : t(link.label),
-                    )}<span class="visually-hidden"> for ${esc(title)}</span><span class="link-host">${esc(hostOf(link.url))}</span>${ARROW}</a></li>`,
+                    )}<span class="visually-hidden"> ${esc(ui.linkFor)} ${esc(title)}</span><span class="link-host">${esc(hostOf(link.url))}</span>${ARROW}</a></li>`,
                 )
                 .join('')}
             </ul>
@@ -434,13 +464,16 @@ const renderWork = (
         <div class="projects">
         ${projects
           .filter((project) => !config.work.except.includes(project.id))
-          .map(renderProject)
+          .map((project, index, all) =>
+            renderProject(project, index, all, config),
+          )
           .join('\n        ')}
         </div>
       </div>
     </section>`;
 
-const renderRole = (entry: ResumeEntry): string => {
+const renderRole = (entry: ResumeEntry, config: PortfolioConfig): string => {
+  const t = translator(config);
   const company = esc(t(entry.company));
   const companyHtml =
     entry.companyUrl === undefined
@@ -448,11 +481,11 @@ const renderRole = (entry: ResumeEntry): string => {
       : `<a href="${esc(entry.companyUrl)}"${linkAttrs(entry.companyUrl)}>${company}</a>`;
   return `<li class="role">
             <div class="role-when">
-              <p class="role-period">${esc(formatPeriod(entry.period))}</p>
+              <p class="role-period">${esc(formatPeriod(entry.period, config.ui))}</p>
               ${entry.location === undefined ? '' : `<p class="role-location">${esc(t(entry.location))}</p>`}
             </div>
             <div class="role-body">
-              <h3>${esc(t(entry.role))} <span class="role-at">· ${companyHtml}</span></h3>
+              <h3>${esc(t(entry.role))} <span class="role-at">· <bdi>${companyHtml}</bdi></span></h3>
               ${entry.summary === undefined ? '' : `<p>${esc(t(entry.summary))}</p>`}
               <ul class="highlights" role="list">
                 ${entry.highlights.map((item) => `<li>${esc(t(item))}</li>`).join('\n                ')}
@@ -470,20 +503,22 @@ const renderExperience = (
       <div class="container">
         ${sectionHead('experience', config.experience.title, config.experience.lead, 4)}
         <ol class="timeline" role="list">
-          ${resume.map(renderRole).join('\n          ')}
+          ${resume.map((entry) => renderRole(entry, config)).join('\n          ')}
         </ol>
       </div>
     </section>`;
 
 const renderSkillGroup = (
   group: SkillGroup,
+  config: PortfolioConfig,
 ): string => `<div class="skill-group">
-              <h4>${esc(t(group.label))}</h4>
-              <p>${group.skills.map(esc).join(' · ')}</p>
+              <h4>${esc(translator(config)(group.label))}</h4>
+              <p>${group.skills.map((skill) => `<bdi>${esc(config.terms?.[skill] ?? skill)}</bdi>`).join(' · ')}</p>
             </div>`;
 
 const renderAbout = (content: Content, config: PortfolioConfig): string => {
   const { profile } = content;
+  const t = translator(config);
   // The first bio paragraph is the professional one; later paragraphs belong to the 3D site's
   // playful persona and are left out here.
   const bio = profile.bio[0];
@@ -497,12 +532,29 @@ const renderAbout = (content: Content, config: PortfolioConfig): string => {
         <div class="stack" aria-labelledby="stack-title">
           <h3 id="stack-title">${esc(config.stack.title)}</h3>
           <div class="skill-groups">
-            ${profile.skills.map(renderSkillGroup).join('\n            ')}
+            ${profile.skills.map((group) => renderSkillGroup(group, config)).join('\n            ')}
           </div>
         </div>
       </div>
     </section>`;
 };
+
+const renderQuestions = (config: PortfolioConfig): string => `
+    <section class="section" id="questions" aria-labelledby="questions-title">
+      <div class="container about">
+        ${sectionHead('questions', config.questions.title, undefined, 6)}
+        <div class="questions">
+          ${config.questions.items
+            .map(
+              ({ question, answer }) => `<div class="question">
+            <h3>${esc(question)}</h3>
+            <p>${esc(answer)}</p>
+          </div>`,
+            )
+            .join('\n          ')}
+        </div>
+      </div>
+    </section>`;
 
 const emailOf = (content: Content): string | undefined =>
   content.profile.links
@@ -521,23 +573,25 @@ const renderFind = (content: Content, config: PortfolioConfig): string => {
           ${config.socials
             .map(
               (social) =>
-                `<li><a href="${esc(social.href)}"${linkAttrs(social.href)} data-cta="social-${social.kind}">${ICONS[social.kind]}<span><strong>${esc(social.label)}</strong><span class="social-handle">${esc(social.handle)}</span></span>${ARROW}</a></li>`,
+                `<li><a href="${esc(social.href)}"${linkAttrs(social.href)} data-cta="social-${social.kind}">${ICONS[social.kind]}<span><strong>${esc(social.label)}</strong><span class="social-handle"><bdi>${esc(social.handle)}</bdi></span></span>${ARROW}</a></li>`,
             )
             .join('\n          ')}
         </ul>
         ${
           email === undefined
             ? ''
-            : `<p class="cta-note">Or just write to me: <a href="mailto:${esc(email)}">${esc(email)}</a></p>`
+            : `<p class="cta-note">${esc(config.ui.writeToMe)} <a dir="ltr" href="mailto:${esc(email)}">${esc(email)}</a></p>`
         }
       </div>
     </section>`;
 };
 
-const renderFooter = (content: Content, config: PortfolioConfig): string => `
+const renderFooter = (content: Content, config: PortfolioConfig): string => {
+  const name = localize(content.profile.name, config.locale);
+  return `
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p>© <span data-year>${new Date().getFullYear()}</span> ${esc(t(content.profile.name))}</p>
+      <p>© <span data-year>${new Date().getFullYear()}</span> ${esc(name)}</p>
       <ul class="footer-links" role="list">
         ${config.socials
           .map(
@@ -548,6 +602,7 @@ const renderFooter = (content: Content, config: PortfolioConfig): string => `
       </ul>
     </div>
   </footer>`;
+};
 
 const COPY_ICON =
   '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="5.25" y="5.25" width="8" height="8" rx="1.75" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.75 3.25v-.5a1.5 1.5 0 0 0-1.5-1.5h-5a1.5 1.5 0 0 0-1.5 1.5v5a1.5 1.5 0 0 0 1.5 1.5h.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
@@ -561,22 +616,23 @@ const renderDock = (
   config: PortfolioConfig,
   feed: Feed,
 ): string => {
-  const name = t(content.profile.name);
+  const { ui } = config;
+  const name = localize(content.profile.name, config.locale);
   const email = emailOf(content);
   const latest = feed.videos[0];
   const watch = latest === undefined ? config.channel.url : videoUrl(latest);
   return `
-  <aside class="contact-dock" aria-label="Newest video and contact" data-dock hidden>
-    <span class="dock-avatar" aria-hidden="true">${esc(initials(name))}</span>
+  <aside class="contact-dock" aria-label="${esc(ui.dock)}" data-dock hidden>
+    <span class="dock-avatar" aria-hidden="true">${esc(initials(content.profile.name.en))}</span>
     <span class="dock-text">
-      <span class="dock-note"><span class="pulse" aria-hidden="true"></span>${latest === undefined ? 'On YouTube' : 'New video'}</span>
+      <span class="dock-note"><span class="pulse" aria-hidden="true"></span>${esc(latest === undefined ? ui.onYouTube : ui.newVideo)}</span>
       <bdi class="dock-title" dir="auto">${esc(latest?.title ?? name)}</bdi>
     </span>
-    <a class="dock-book" href="${esc(watch)}"${linkAttrs(watch)} data-cta="dock">Watch${ARROW}</a>${
+    <a class="dock-book" href="${esc(watch)}"${linkAttrs(watch)} data-cta="dock">${esc(ui.watch)}${ARROW}</a>${
       email === undefined
         ? ''
         : `
-    <button class="dock-copy" type="button" data-copy-email="${esc(email)}">${COPY_ICON}<span class="visually-hidden">Copy email address</span></button>
+    <button class="dock-copy" type="button" data-copy-email="${esc(email)}" data-copied="${esc(ui.emailCopied)}">${COPY_ICON}<span class="visually-hidden">${esc(ui.copyEmail)}</span></button>
     <span class="dock-status" role="status" data-dock-status></span>`
     }
   </aside>`;
@@ -587,86 +643,14 @@ export const renderBody = (
   content: Content,
   config: PortfolioConfig,
   feed: Feed,
-): string => {
-  const name = t(content.profile.name);
-  return `${renderHeader(name, content.profile.name.ar, config)}
+): string => `${renderHeader(content.profile, config)}
   <main id="main" tabindex="-1">
     <span id="top" class="anchor-top"></span>${renderHero(config, feed)}${renderMarquee(
       content.profile.skills,
     )}${renderChannel(config, feed)}${config.products
-      .map((product, index) => renderProduct(product, index, feed))
+      .map((product, index) => renderProduct(product, index, config, feed))
       .join('')}${renderOpenSource(config, feed)}${renderWork(
       sortProjects(content.projects),
       config,
-    )}${renderExperience(content.resume, config)}${renderAbout(content, config)}${renderFind(content, config)}
+    )}${renderExperience(content.resume, config)}${renderAbout(content, config)}${renderQuestions(config)}${renderFind(content, config)}
   </main>${renderFooter(content, config)}${renderDock(content, config, feed)}`;
-};
-
-/** `<head>` metadata: title, description, canonical, Open Graph, Twitter and JSON-LD. */
-export const renderHead = (
-  content: Content,
-  config: PortfolioConfig,
-): string => {
-  const name = t(content.profile.name);
-  const url = config.siteUrl;
-  const image = new URL('og-image.png', url).toString();
-  const sameAs = config.socials.map((social) => social.href);
-  const email = content.profile.links.find(
-    (link) => link.kind === 'email',
-  )?.url;
-  const current = content.resume.find(
-    (entry) => entry.period.end === undefined,
-  );
-
-  const person = {
-    '@context': 'https://schema.org',
-    '@type': 'Person',
-    name,
-    url,
-    image,
-    jobTitle: 'AI Solutions Architect',
-    description: config.meta.description,
-    ...(email === undefined ? {} : { email }),
-    ...(content.profile.location === undefined
-      ? {}
-      : {
-          address: {
-            '@type': 'PostalAddress',
-            addressLocality: t(content.profile.location).split(',')[0]?.trim(),
-            addressCountry: 'EG',
-          },
-        }),
-    ...(current === undefined
-      ? {}
-      : { worksFor: { '@type': 'Organization', name: t(current.company) } }),
-    knowsAbout: content.profile.skills
-      .flatMap((group) => group.skills)
-      .slice(0, 24),
-    sameAs,
-  };
-  // `<` is escaped so content can never close the script element.
-  const jsonLd = (data: unknown): string =>
-    `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
-
-  return `<title>${esc(config.meta.title)}</title>
-    <meta name="description" content="${esc(config.meta.description)}" />
-    <meta name="author" content="${esc(name)}" />
-    <meta name="theme-color" content="${esc(config.meta.themeColor)}" />
-    <meta name="color-scheme" content="light dark" />
-    <link rel="canonical" href="${esc(url)}" />
-    <meta property="og:type" content="profile" />
-    <meta property="og:site_name" content="${esc(name)}" />
-    <meta property="og:title" content="${esc(config.meta.title)}" />
-    <meta property="og:description" content="${esc(config.meta.description)}" />
-    <meta property="og:url" content="${esc(url)}" />
-    <meta property="og:image" content="${esc(image)}" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="${esc(`${name}, ${config.hero.eyebrow}`)}" />
-    <meta property="og:locale" content="en_US" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="${esc(config.meta.title)}" />
-    <meta name="twitter:description" content="${esc(config.meta.description)}" />
-    <meta name="twitter:image" content="${esc(image)}" />
-    ${jsonLd(person)}`;
-};

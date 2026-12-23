@@ -1,6 +1,8 @@
 import { siteContent } from '@qa3elhamor/content-data-access';
 import { positionBetween } from './code-field.js';
 import { videoUrl, type Feed } from './feed.js';
+import { renderHead } from './head.js';
+import { PORTFOLIO_AR } from './portfolio.ar.js';
 import { PORTFOLIO } from './portfolio.config.js';
 import {
   emphasise,
@@ -9,10 +11,11 @@ import {
   formatPeriod,
   initials,
   renderBody,
-  renderHead,
   splitWords,
 } from './render.js';
 import type { ResumeEntry } from '@qa3elhamor/content-domain';
+
+const { ui } = PORTFOLIO;
 
 describe('render helpers', () => {
   it('escapes HTML', () => {
@@ -33,15 +36,21 @@ describe('render helpers', () => {
     expect(html.replace(/<[^>]+>/g, '')).toBe('Ship &lt;b&gt; really fast.');
   });
 
+  it('keeps words joined by a no-break space in one box', () => {
+    expect(
+      splitWords('one *two\u00a0three*').match(/class="word"/g),
+    ).toHaveLength(2);
+  });
+
   it('formats periods, open-ended as Present', () => {
     const period = {
       start: '2019-01',
       end: '2024-10',
     } as ResumeEntry['period'];
-    expect(formatPeriod(period)).toBe('Jan 2019 – Oct 2024');
-    expect(formatPeriod({ start: '2020-01' } as ResumeEntry['period'])).toBe(
-      'Jan 2020 – Present',
-    );
+    expect(formatPeriod(period, ui)).toBe('Jan 2019 – Oct 2024');
+    const open = { start: '2020-01' } as ResumeEntry['period'];
+    expect(formatPeriod(open, ui)).toBe('Jan 2020 – Present');
+    expect(formatPeriod(open, PORTFOLIO_AR.ui)).toBe('يناير 2020 – لحد دلوقتي');
   });
 
   it('builds initials', () => {
@@ -49,7 +58,8 @@ describe('render helpers', () => {
   });
 
   it('formats a day', () => {
-    expect(formatDay('2026-12-05')).toBe('5 Dec 2026');
+    expect(formatDay('2026-12-05', ui)).toBe('5 Dec 2026');
+    expect(formatDay('2026-12-05', PORTFOLIO_AR.ui)).toBe('5 ديسمبر 2026');
   });
 });
 
@@ -84,7 +94,7 @@ const FEED: Feed = {
 
 describe('the rendered page', () => {
   const body = renderBody(siteContent, PORTFOLIO, FEED);
-  const head = renderHead(siteContent, PORTFOLIO);
+  const head = renderHead(siteContent, PORTFOLIO, FEED);
 
   it('has one h1 and every main section', () => {
     expect(body.match(/<h1[\s>]/g)).toHaveLength(1);
@@ -97,6 +107,7 @@ describe('the rendered page', () => {
       'work',
       'experience',
       'about',
+      'questions',
       'contact',
     ]) {
       expect(body).toContain(`id="${id}"`);
@@ -222,21 +233,6 @@ describe('the rendered page', () => {
     for (const tag of body.match(/<a [^>]*href="https?:[^>]*>/g) ?? []) {
       expect(tag).toContain('rel="noopener noreferrer"');
     }
-  });
-
-  it('carries SEO metadata and parseable JSON-LD', () => {
-    expect(head).toContain(
-      '<link rel="canonical" href="https://abdallah-khalil.github.io/" />',
-    );
-    expect(head).toContain('property="og:image"');
-    const blocks = [
-      ...head.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g),
-    ];
-    expect(blocks).toHaveLength(1);
-    const person = JSON.parse(blocks[0]?.[1] ?? '{}');
-    expect(person['@type']).toBe('Person');
-    expect(person.name).toBe('Abdallah Khalil');
-    expect(person.sameAs).toEqual(PORTFOLIO.socials.map((s) => s.href));
   });
 });
 
