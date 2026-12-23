@@ -7,8 +7,8 @@ import '@fontsource-variable/inter';
 import '@fontsource/instrument-serif/400.css';
 import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource-variable/jetbrains-mono';
+import { setUpCodeField } from './code-field.js';
 import { setUpDock } from './dock.js';
-import { setUpHeroOrb } from './hero-orb.js';
 import { setUpMotion } from './motion.js';
 
 const header = document.querySelector<HTMLElement>('[data-header]');
@@ -47,4 +47,4 @@ if (year) year.textContent = String(new Date().getFullYear());
 
 setUpMotion(header);
 setUpDock();
-setUpHeroOrb();
+void setUpCodeField();

@@ -46,6 +46,9 @@ jobs:
       # The build-time Content Security Policy (tools/deploy/csp.ts) lives outside the Nx projects.
       - run: npx vitest run --config tools/deploy/vitest.config.mts
 
+      # The YouTube and GitHub feed reader (tools/feed), no network.
+      - run: npx vitest run --config tools/feed/vitest.config.mts
+
       # Performance budgets (tools/perf-budget/budgets.ts). `web:build` is a cache hit when the
       # affected build above already ran it, and still produces dist when nothing affected it.
       - run: npx nx run web:build

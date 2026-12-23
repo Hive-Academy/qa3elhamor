@@ -12,7 +12,7 @@ to a GitHub Pages repository. The owner's target is the user site
 <https://abdallah-khalil.github.io/> (repository `Abdallah-khalil/Abdallah-khalil.github.io`,
 publishing branch `master`). The code stays in `Hive-Academy/qa3elhamor`.
 
-The workflow is **manual only** (`workflow_dispatch`) and publishes nothing unless you tick
+Started by hand (`workflow_dispatch`), the workflow publishes nothing unless you tick
 `publish`. Unticked, it is a full build-and-check dry run.
 
 ## What a deploy does
