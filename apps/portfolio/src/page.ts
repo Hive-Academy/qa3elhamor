@@ -4,6 +4,8 @@
  * specifiers, which plain Node (where Nx and Vite evaluate the config) cannot resolve.
  */
 import { siteContent } from '@qa3elhamor/content-data-access';
+import { readFileSync } from 'node:fs';
+import type { Feed } from './feed.js';
 import { PORTFOLIO, type PortfolioConfig } from './portfolio.config.js';
 import { renderBody, renderHead } from './render.js';
 
@@ -15,8 +17,12 @@ export const renderPage = (
     url === undefined || url === ''
       ? PORTFOLIO
       : { ...PORTFOLIO, siteUrl: url.endsWith('/') ? url : `${url}/` };
+  // Read per render: tools/feed/refresh.mjs may have just written it.
+  const feed = JSON.parse(
+    readFileSync(new URL('../public/feed/feed.json', import.meta.url), 'utf8'),
+  ) as Feed;
   return {
     head: renderHead(siteContent, config),
-    body: renderBody(siteContent, config),
+    body: renderBody(siteContent, config, feed),
   };
 };

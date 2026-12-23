@@ -10,13 +10,18 @@ import {
   localize,
   sortProjects,
   type Content,
-  type ContactLink,
   type ProjectItem,
   type ResumeEntry,
-  type ServiceItem,
   type SkillGroup,
 } from '@qa3elhamor/content-domain';
-import type { PortfolioConfig } from './portfolio.config.js';
+import type { ShapeName } from './code-shapes.js';
+import { videoUrl, type Feed, type Repo, type Video } from './feed.js';
+import type {
+  Action,
+  PortfolioConfig,
+  Product,
+  SocialKind,
+} from './portfolio.config.js';
 
 const t = (text: { readonly en: string; readonly ar?: string }): string =>
   localize(text, 'en');
@@ -55,24 +60,10 @@ export const formatYearMonth = (value: string): string => {
 export const formatPeriod = (period: ResumeEntry['period']): string =>
   `${formatYearMonth(period.start)} – ${period.end === undefined ? 'Present' : formatYearMonth(period.end)}`;
 
-/** The booking target: the scheduling link when set, otherwise a prefilled email. */
-export const bookingHref = (
-  config: PortfolioConfig,
-  links: readonly ContactLink[],
-): string => {
-  if (config.bookingUrl !== null) return config.bookingUrl;
-  const email = links.find((link) => link.kind === 'email')?.url;
-  if (email === undefined) {
-    throw new Error(
-      'Portfolio: set PORTFOLIO.bookingUrl or add an email link to content/site.json.',
-    );
-  }
-  const subject = `subject=${encodeURIComponent(config.bookingEmailSubject)}`;
-  const [address, query] = email.split('?', 2);
-  const kept = (query ?? '')
-    .split('&')
-    .filter((part) => part !== '' && !/^subject=/i.test(part));
-  return `${address}?${[...kept, subject].join('&')}`;
+/** `2026-12-22` → `22 Dec 2026`. */
+export const formatDay = (value: string): string => {
+  const [year, month, day] = value.split('-');
+  return `${Number(day)} ${formatYearMonth(`${year}-${month}`)}`;
 };
 
 const isExternal = (href: string): boolean => /^https?:\/\//.test(href);
@@ -111,7 +102,14 @@ export const initials = (name: string): string =>
 const ARROW =
   '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-const ICONS: Partial<Record<ContactLink['kind'], string>> = {
+const ICONS: Record<SocialKind | 'email', string> = {
+  youtube:
+    '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M15.7 4.7a2 2 0 0 0-1.4-1.4C13 3 8 3 8 3s-5 0-6.3.3A2 2 0 0 0 .3 4.7 21 21 0 0 0 0 8.5c0 1.3.1 2.6.3 3.8a2 2 0 0 0 1.4 1.4C3 14 8 14 8 14s5 0 6.3-.3a2 2 0 0 0 1.4-1.4c.2-1.2.3-2.5.3-3.8s-.1-2.6-.3-3.8zM6.4 10.9V6.1l4.2 2.4-4.2 2.4z"/></svg>',
+  x: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12.2 1.5h2.3L9.5 7.2l5.9 7.3h-4.6L7.2 10l-4.1 4.5H.8l5.3-6L.5 1.5h4.7l3.2 4.2 3.8-4.2zm-.8 11.7h1.3L4.6 2.8H3.2l8.2 10.4z"/></svg>',
+  instagram:
+    '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.3" y="1.3" width="13.4" height="13.4" rx="3.9"/><circle cx="8" cy="8" r="3.1"/></g><circle cx="11.9" cy="4.1" r=".95" fill="currentColor"/></svg>',
+  tiktok:
+    '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8.4.5h2.5c.1 1.9 1.4 3.3 3.3 3.5v2.5c-1.2 0-2.3-.4-3.2-1v5.1a4.9 4.9 0 1 1-5.6-4.9v2.6a2.3 2.3 0 1 0 3 2.2V.5z"/></svg>',
   github:
     '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.82 1.23.82.71 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>',
   linkedin:
@@ -119,6 +117,9 @@ const ICONS: Partial<Record<ContactLink['kind'], string>> = {
   email:
     '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 3.5h12v9H2z M2.5 4l5.5 4.5L13.5 4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
 };
+
+const STAR =
+  '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1.7l1.9 4 4.4.6-3.2 3 .8 4.4L8 11.6l-3.9 2.1.8-4.4-3.2-3 4.4-.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 
 const tags = (items: readonly string[], className = 'tags'): string =>
   `<ul class="${className}" role="list">${items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>`;
@@ -139,28 +140,56 @@ const sectionHead = (
       </header>`;
 
 const button = (
-  href: string,
-  label: string,
+  action: Action,
   variant: 'primary' | 'ghost',
-  extra = '',
+  where: string,
+  stars?: number,
 ): string =>
-  `<a class="btn btn-${variant}" href="${esc(href)}"${linkAttrs(href)}${extra}>${esc(label)}${
-    variant === 'primary' ? ARROW : ''
+  `<a class="btn btn-${variant}" href="${esc(action.href)}"${linkAttrs(action.href)} data-cta="${esc(where)}">${esc(action.label)}${
+    stars === undefined
+      ? variant === 'primary'
+        ? ARROW
+        : ''
+      : `<span class="btn-stars">${STAR}<span class="visually-hidden">Stars: </span>${stars}</span>`
   }</a>`;
 
+const buttons = (
+  actions: readonly Action[],
+  where: string,
+  starred?: Repo,
+): string =>
+  `<div class="actions">
+          ${actions
+            .map((action, index) =>
+              button(
+                action,
+                index === 0 ? 'primary' : 'ghost',
+                where,
+                action.href === starred?.url ? starred.stars : undefined,
+              ),
+            )
+            .join('\n          ')}
+        </div>`;
+
+/** An empty place on the page where the code symbols gather into a shape (code-field.ts). */
+const stage = (shape: ShapeName, className = ''): string =>
+  `<div class="stage${className === '' ? '' : ` ${className}`}" data-stage="${shape}" aria-hidden="true"></div>`;
+
 const NAV = [
-  ['services', 'Services'],
-  ['work', 'Work'],
-  ['experience', 'Experience'],
+  ['videos', 'Videos'],
+  ['ptah', 'Ptah'],
+  ['2hwa', '2hwa'],
+  ['open-source', 'Open source'],
   ['about', 'About'],
 ] as const;
 
 const renderHeader = (
   name: string,
   nameAr: string | undefined,
-  booking: string,
+  config: PortfolioConfig,
 ): string => `
   <a class="skip-link" href="#main">Skip to content</a>
+  <canvas class="code-field" aria-hidden="true" data-code-field data-name="${esc(nameAr ?? name)}"></canvas>
   <div class="scroll-progress" aria-hidden="true" data-progress></div>
   <header class="site-header" data-header>
     <div class="container header-inner">
@@ -178,7 +207,7 @@ const renderHeader = (
         </ul>
       </nav>
       <div class="header-actions">
-        ${button(booking, 'Book a call', 'primary', ' data-cta="header"')}
+        ${button({ label: 'Subscribe', href: config.channel.subscribeUrl }, 'primary', 'header')}
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-list" data-nav-toggle>
           <span class="visually-hidden">Menu</span>
           <span class="nav-toggle-bars" aria-hidden="true"></span>
@@ -187,37 +216,34 @@ const renderHeader = (
     </div>
   </header>`;
 
-const renderHero = (
-  content: Content,
-  config: PortfolioConfig,
-  booking: string,
-): string => `
+const renderSocialIcons = (config: PortfolioConfig): string => `
+        <ul class="social-row" role="list" aria-label="Social accounts">
+          ${config.socials
+            .map(
+              (social) =>
+                `<li><a href="${esc(social.href)}"${linkAttrs(social.href)}>${ICONS[social.kind]}<span class="visually-hidden">${esc(social.label)}</span></a></li>`,
+            )
+            .join('\n          ')}
+        </ul>`;
+
+const renderHero = (config: PortfolioConfig, feed: Feed): string => {
+  const latest = feed.videos[0];
+  return `
     <section class="hero" aria-labelledby="hero-title">
-      <canvas class="hero-orb" aria-hidden="true" data-hero-orb></canvas>
+      ${stage('sphere', 'hero-stage')}
       <div class="container">
-        <p class="availability"><span class="pulse" aria-hidden="true"></span>${esc(config.availability)}</p>
+        ${
+          latest === undefined
+            ? ''
+            : `<a class="latest" href="${esc(videoUrl(latest))}"${linkAttrs(videoUrl(latest))} data-cta="latest"><span class="pulse" aria-hidden="true"></span><span class="latest-label">New video</span><bdi class="latest-title" dir="auto">${esc(latest.title)}</bdi></a>`
+        }
         <p class="eyebrow">${esc(config.hero.eyebrow)}</p>
         <h1 id="hero-title">${splitWords(config.hero.title)}</h1>
         <p class="hero-lead">${esc(config.hero.lead)}</p>
-        <div class="hero-actions">
-          ${button(booking, config.hero.primaryCta, 'primary', ' data-cta="hero"')}
-          ${button('#work', config.hero.secondaryCta, 'ghost')}
-        </div>
-        <p class="hero-meta">${esc(t(content.profile.name))}${
-          content.profile.location === undefined
-            ? ''
-            : ` · ${esc(t(content.profile.location))}`
-        } · Remote worldwide</p>
-        <dl class="proof">
-          ${config.proof
-            .map(
-              (item) =>
-                `<div class="proof-item"><dt>${esc(item.label)}</dt><dd data-count>${esc(item.value)}</dd></div>`,
-            )
-            .join('\n          ')}
-        </dl>
+        ${buttons(config.hero.actions, 'hero')}${renderSocialIcons(config)}
       </div>
     </section>`;
+};
 
 /**
  * A slow band of toolbox names between the hero and services. It repeats skills that the About
@@ -238,41 +264,112 @@ const renderMarquee = (groups: readonly SkillGroup[]): string => {
     </div>`;
 };
 
-const renderServices = (
-  services: readonly ServiceItem[],
-  config: PortfolioConfig,
-): string => `
-    <section class="section" id="services" aria-labelledby="services-title">
+const renderVideo = (video: Video, index: number): string => {
+  const [w, h] = index === 0 ? [1280, 720] : [640, 360];
+  // The first letter decides, so the title and its date sit on the same side.
+  const dir = /^[^A-Za-z]*[\u0590-\u08ff]/.test(video.title) ? 'rtl' : 'ltr';
+  return `<li class="video${index === 0 ? ' video-lead' : ''}">
+            <a dir="${dir}" href="${esc(videoUrl(video))}"${linkAttrs(videoUrl(video))}>
+              <span class="video-frame"><img src="/feed/${esc(video.id)}.jpg" alt="" width="${w}" height="${h}" loading="lazy" decoding="async" /><span class="video-play" aria-hidden="true"></span></span>
+              <h3>${esc(video.title)}</h3>
+              <p><time dir="ltr" datetime="${esc(video.published)}">${esc(formatDay(video.published))}</time></p>
+            </a>
+          </li>`;
+};
+
+const renderChannel = (config: PortfolioConfig, feed: Feed): string => `
+    <section class="section section-channel" id="videos" aria-labelledby="videos-title">
       <div class="container">
-        ${sectionHead('services', config.services.title, config.services.lead, 1)}
-        <ol class="service-grid" role="list">
-          ${services
-            .map(
-              (service) => `<li class="service-card">
-            <h3>${esc(t(service.title))}</h3>
-            <p>${esc(t(service.description))}</p>
-            ${tags(service.tags)}
-          </li>`,
-            )
-            .join('\n          ')}
-        </ol>
-        <div class="engagements">
-          <div class="engagements-intro">
-            <h3>${esc(config.engagements.title)}</h3>
-            <p>${esc(config.engagements.lead)}</p>
+        <div class="split">
+          <div>
+            ${sectionHead('videos', config.channel.title, config.channel.lead, 1)}
+            ${buttons(
+              [
+                { label: 'Subscribe', href: config.channel.subscribeUrl },
+                { label: 'All videos', href: `${config.channel.url}/videos` },
+              ],
+              'videos',
+            )}
           </div>
-          <ul class="engagement-list" role="list">
-            ${config.engagements.items
-              .map(
-                (item) => `<li class="engagement">
-              <h4>${esc(item.name)}</h4>
-              <p>${esc(item.description)}</p>
-              <p class="best-for"><span>Best for</span> ${esc(item.bestFor)}</p>
-            </li>`,
-              )
-              .join('\n            ')}
-          </ul>
+          ${stage('play')}
         </div>
+        ${
+          feed.videos.length === 0
+            ? ''
+            : `<ul class="videos" role="list">
+          ${feed.videos.map(renderVideo).join('\n          ')}
+        </ul>`
+        }
+      </div>
+    </section>`;
+
+const renderProduct = (product: Product, index: number, feed: Feed): string => {
+  const repo = feed.github.repos.find((item) => item.name === product.repo);
+  return `
+    <section class="section product product-${esc(product.id)}" id="${esc(product.id)}" aria-labelledby="${esc(product.id)}-title">
+      <div class="container split${index % 2 === 0 ? ' split-flip' : ''}">
+        <div class="product-text">
+          <p class="product-name">${esc(product.name)}${
+            product.nameAr === undefined
+              ? ''
+              : ` <span lang="ar" dir="rtl">${esc(product.nameAr)}</span>`
+          }<span class="badge">${esc(product.badge)}</span></p>
+          <h2 id="${esc(product.id)}-title">${esc(product.title)}</h2>
+          ${product.lineAr === undefined ? '' : `<p class="product-line" lang="ar" dir="rtl">${esc(product.lineAr)}</p>`}
+          <p class="product-lead">${esc(product.lead)}</p>
+          ${
+            product.facts.length === 0
+              ? ''
+              : `<ul class="highlights" role="list">
+            ${product.facts.map((fact) => `<li>${esc(fact)}</li>`).join('\n            ')}
+          </ul>`
+          }
+          ${buttons(product.actions, product.id, repo)}
+        </div>
+        ${stage(product.shape)}
+      </div>
+    </section>`;
+};
+
+const renderRepo = (
+  repo: Repo,
+  notes: PortfolioConfig['openSource']['notes'],
+): string => {
+  const about = repo.description || notes[repo.name];
+  return `<li class="repo">
+            <a href="${esc(repo.url)}"${linkAttrs(repo.url)}>
+              <h3>${esc(repo.name)}</h3>
+              ${about === undefined ? '' : `<p class="repo-about">${esc(about)}</p>`}
+              <p class="repo-meta">${repo.language === '' ? '' : `<span>${esc(repo.language)}</span>`}${
+                repo.stars === 0
+                  ? ''
+                  : `<span class="repo-stars">${STAR}<span class="visually-hidden">Stars: </span>${repo.stars}</span>`
+              }<span>Updated ${esc(formatYearMonth(repo.updated))}</span></p>
+            </a>
+          </li>`;
+};
+
+const renderOpenSource = (config: PortfolioConfig, feed: Feed): string => `
+    <section class="section section-alt" id="open-source" aria-labelledby="open-source-title">
+      <div class="container">
+        <div class="split">
+          <div>
+            ${sectionHead('open-source', config.openSource.title, config.openSource.lead, 2)}
+            ${
+              feed.github.stars === 0
+                ? ''
+                : `<dl class="proof">
+              <div class="proof-item"><dt>public projects</dt><dd data-count>${feed.github.count}</dd></div>
+              <div class="proof-item"><dt>stars between them</dt><dd data-count>${feed.github.stars}</dd></div>
+            </dl>`
+            }
+            ${buttons(config.openSource.actions, 'open-source')}
+          </div>
+          ${stage('branch')}
+        </div>
+        <ul class="repos" role="list">
+          ${feed.github.repos.map((repo) => renderRepo(repo, config.openSource.notes)).join('\n          ')}
+        </ul>
       </div>
     </section>`;
 
@@ -331,30 +428,15 @@ const renderWork = (
   projects: readonly ProjectItem[],
   config: PortfolioConfig,
 ): string => `
-    <section class="section section-alt" id="work" aria-labelledby="work-title">
+    <section class="section" id="work" aria-labelledby="work-title">
       <div class="container">
-        ${sectionHead('work', config.work.title, config.work.lead, 2)}
+        ${sectionHead('work', config.work.title, config.work.lead, 3)}
         <div class="projects">
-        ${projects.map(renderProject).join('\n        ')}
+        ${projects
+          .filter((project) => !config.work.except.includes(project.id))
+          .map(renderProject)
+          .join('\n        ')}
         </div>
-      </div>
-    </section>`;
-
-const renderProcess = (config: PortfolioConfig): string => `
-    <section class="section section-tight" aria-labelledby="process-title">
-      <div class="container">
-        <h2 class="process-title" id="process-title">${esc(config.process.title)}</h2>
-        <ol class="process" role="list">
-          ${config.process.steps
-            .map(
-              (step, index) => `<li>
-            <span class="process-step" aria-hidden="true">${index + 1}</span>
-            <h3>${esc(step.title)}</h3>
-            <p>${esc(step.description)}</p>
-          </li>`,
-            )
-            .join('\n          ')}
-        </ol>
       </div>
     </section>`;
 
@@ -386,7 +468,7 @@ const renderExperience = (
 ): string => `
     <section class="section" id="experience" aria-labelledby="experience-title">
       <div class="container">
-        ${sectionHead('experience', config.experience.title, config.experience.lead, 3)}
+        ${sectionHead('experience', config.experience.title, config.experience.lead, 4)}
         <ol class="timeline" role="list">
           ${resume.map(renderRole).join('\n          ')}
         </ol>
@@ -409,16 +491,8 @@ const renderAbout = (content: Content, config: PortfolioConfig): string => {
     <section class="section section-alt" id="about" aria-labelledby="about-title">
       <div class="container about">
         <div class="about-text">
-          ${sectionHead('about', config.about.title, undefined, 4)}
+          ${sectionHead('about', config.about.title, undefined, 5)}
           ${bio === undefined ? '' : `<p class="about-bio">${esc(t(bio))}</p>`}
-          <ul class="contact-links" role="list">
-            ${profile.links
-              .map(
-                (link) =>
-                  `<li><a href="${esc(link.url)}"${linkAttrs(link.url)}>${ICONS[link.kind] ?? ''}${esc(t(link.label))}</a></li>`,
-              )
-              .join('\n            ')}
-          </ul>
         </div>
         <div class="stack" aria-labelledby="stack-title">
           <h3 id="stack-title">${esc(config.stack.title)}</h3>
@@ -430,40 +504,45 @@ const renderAbout = (content: Content, config: PortfolioConfig): string => {
     </section>`;
 };
 
-const renderContact = (
-  content: Content,
-  config: PortfolioConfig,
-  booking: string,
-): string => {
-  const email = content.profile.links.find((link) => link.kind === 'email');
+const emailOf = (content: Content): string | undefined =>
+  content.profile.links
+    .find((link) => link.kind === 'email')
+    ?.url.replace(/^mailto:/, '');
+
+const renderFind = (content: Content, config: PortfolioConfig): string => {
+  const email = emailOf(content);
   return `
     <section class="cta" id="contact" aria-labelledby="contact-title">
       <div class="container cta-inner">
-        <h2 id="contact-title">${esc(config.contact.title)}</h2>
-        <p>${esc(config.contact.lead)}</p>
-        <div class="hero-actions">
-          ${button(booking, config.contact.primaryCta, 'primary', ' data-cta="contact"')}
-        </div>
+        ${stage('name', 'name-stage')}
+        <h2 id="contact-title">${emphasise(config.find.title)}</h2>
+        <p>${esc(config.find.lead)}</p>
+        <ul class="social-grid" role="list">
+          ${config.socials
+            .map(
+              (social) =>
+                `<li><a href="${esc(social.href)}"${linkAttrs(social.href)} data-cta="social-${social.kind}">${ICONS[social.kind]}<span><strong>${esc(social.label)}</strong><span class="social-handle">${esc(social.handle)}</span></span>${ARROW}</a></li>`,
+            )
+            .join('\n          ')}
+        </ul>
         ${
           email === undefined
             ? ''
-            : `<p class="cta-note">${esc(config.contact.note)} <a href="${esc(email.url)}">${esc(
-                email.url.replace(/^mailto:/, ''),
-              )}</a></p>`
+            : `<p class="cta-note">Or just write to me: <a href="mailto:${esc(email)}">${esc(email)}</a></p>`
         }
       </div>
     </section>`;
 };
 
-const renderFooter = (content: Content): string => `
+const renderFooter = (content: Content, config: PortfolioConfig): string => `
   <footer class="site-footer">
     <div class="container footer-inner">
       <p>© <span data-year>${new Date().getFullYear()}</span> ${esc(t(content.profile.name))}</p>
       <ul class="footer-links" role="list">
-        ${content.profile.links
+        ${config.socials
           .map(
-            (link) =>
-              `<li><a href="${esc(link.url)}"${linkAttrs(link.url)}>${esc(t(link.label))}</a></li>`,
+            (social) =>
+              `<li><a href="${esc(social.href)}"${linkAttrs(social.href)}>${esc(social.label)}</a></li>`,
           )
           .join('\n        ')}
       </ul>
@@ -474,26 +553,26 @@ const COPY_ICON =
   '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="5.25" y="5.25" width="8" height="8" rx="1.75" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.75 3.25v-.5a1.5 1.5 0 0 0-1.5-1.5h-5a1.5 1.5 0 0 0-1.5 1.5v5a1.5 1.5 0 0 0 1.5 1.5h.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
 
 /**
- * A small contact bar that stays at the bottom of the screen between the hero and the contact
- * section. It ships `hidden`: the script shows it, so without JavaScript nothing changes.
+ * A small bar that stays at the bottom of the screen between the hero and the last section, with
+ * the newest video. It ships `hidden`: the script shows it, so without JavaScript nothing changes.
  */
 const renderDock = (
   content: Content,
   config: PortfolioConfig,
-  booking: string,
+  feed: Feed,
 ): string => {
   const name = t(content.profile.name);
-  const email = content.profile.links
-    .find((link) => link.kind === 'email')
-    ?.url.replace(/^mailto:/, '');
+  const email = emailOf(content);
+  const latest = feed.videos[0];
+  const watch = latest === undefined ? config.channel.url : videoUrl(latest);
   return `
-  <aside class="contact-dock" aria-label="Quick contact" data-dock hidden>
+  <aside class="contact-dock" aria-label="Newest video and contact" data-dock hidden>
     <span class="dock-avatar" aria-hidden="true">${esc(initials(name))}</span>
     <span class="dock-text">
-      <span class="dock-title">${esc(config.contact.title)}</span>
-      <span class="dock-note"><span class="pulse" aria-hidden="true"></span>${esc(config.availability)}</span>
+      <span class="dock-note"><span class="pulse" aria-hidden="true"></span>${latest === undefined ? 'On YouTube' : 'New video'}</span>
+      <bdi class="dock-title" dir="auto">${esc(latest?.title ?? name)}</bdi>
     </span>
-    <a class="dock-book" href="${esc(booking)}"${linkAttrs(booking)} data-cta="dock">Book a call${ARROW}</a>${
+    <a class="dock-book" href="${esc(watch)}"${linkAttrs(watch)} data-cta="dock">Watch${ARROW}</a>${
       email === undefined
         ? ''
         : `
@@ -507,21 +586,20 @@ const renderDock = (
 export const renderBody = (
   content: Content,
   config: PortfolioConfig,
+  feed: Feed,
 ): string => {
-  const booking = bookingHref(config, content.profile.links);
   const name = t(content.profile.name);
-  return `${renderHeader(name, content.profile.name.ar, booking)}
+  return `${renderHeader(name, content.profile.name.ar, config)}
   <main id="main" tabindex="-1">
-    <span id="top" class="anchor-top"></span>${renderHero(content, config, booking)}${renderMarquee(
+    <span id="top" class="anchor-top"></span>${renderHero(config, feed)}${renderMarquee(
       content.profile.skills,
-    )}${renderServices(
-      content.services,
+    )}${renderChannel(config, feed)}${config.products
+      .map((product, index) => renderProduct(product, index, feed))
+      .join('')}${renderOpenSource(config, feed)}${renderWork(
+      sortProjects(content.projects),
       config,
-    )}${renderWork(sortProjects(content.projects), config)}${renderProcess(config)}${renderExperience(
-      content.resume,
-      config,
-    )}${renderAbout(content, config)}${renderContact(content, config, booking)}
-  </main>${renderFooter(content)}${renderDock(content, config, booking)}`;
+    )}${renderExperience(content.resume, config)}${renderAbout(content, config)}${renderFind(content, config)}
+  </main>${renderFooter(content, config)}${renderDock(content, config, feed)}`;
 };
 
 /** `<head>` metadata: title, description, canonical, Open Graph, Twitter and JSON-LD. */
@@ -532,9 +610,7 @@ export const renderHead = (
   const name = t(content.profile.name);
   const url = config.siteUrl;
   const image = new URL('og-image.png', url).toString();
-  const sameAs = content.profile.links
-    .filter((link) => isExternal(link.url))
-    .map((link) => link.url);
+  const sameAs = config.socials.map((social) => social.href);
   const email = content.profile.links.find(
     (link) => link.kind === 'email',
   )?.url;
@@ -568,16 +644,6 @@ export const renderHead = (
       .slice(0, 24),
     sameAs,
   };
-  const website = {
-    '@context': 'https://schema.org',
-    '@type': 'ProfessionalService',
-    name: `${name}, consulting`,
-    url,
-    image,
-    founder: { '@type': 'Person', name },
-    areaServed: 'Worldwide',
-    serviceType: content.services.map((service) => t(service.title)),
-  };
   // `<` is escaped so content can never close the script element.
   const jsonLd = (data: unknown): string =>
     `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
@@ -602,6 +668,5 @@ export const renderHead = (
     <meta name="twitter:title" content="${esc(config.meta.title)}" />
     <meta name="twitter:description" content="${esc(config.meta.description)}" />
     <meta name="twitter:image" content="${esc(image)}" />
-    ${jsonLd(person)}
-    ${jsonLd(website)}`;
+    ${jsonLd(person)}`;
 };

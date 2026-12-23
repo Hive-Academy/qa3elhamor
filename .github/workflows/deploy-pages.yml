@@ -4,22 +4,18 @@ name: Deploy to GitHub Pages
 # Pages repository (for the owner: Abdallah-khalil/Abdallah-khalil.github.io). Setup and
 # rollback: docs/deploy.md.
 #
-# INERT BY DEFAULT. This workflow only runs when someone starts it by hand from the Actions tab
-# (workflow_dispatch). Nothing is published unless the `publish` input is ticked, and a publish
-# fails fast, before any build, if the deploy key is missing.
+# Two ways it runs:
 #
-# To also deploy on every push to main, once the owner has approved the first publish, replace
-# the `on:` block below with:
-#
-#   on:
-#     push:
-#       branches: [main]
-#     workflow_dispatch:
-#       inputs: ...   (keep as is)
-#
-# and change the `if:` of the publish steps from `inputs.publish` to
-# `github.event_name == 'push' || inputs.publish`. Do that in a reviewed commit, not casually.
+# - By hand, from the Actions tab (workflow_dispatch): builds the chosen branch. Nothing is
+#   published unless the `publish` input is ticked, and a publish fails fast, before any build, if
+#   the deploy key is missing.
+# - Every six hours, to keep the videos and open-source projects fresh (tools/feed). It rebuilds
+#   the commit that is ALREADY published, with the newest feed, and only when the feed changed. A
+#   merge to main therefore never goes live by itself. The published commit is read from the
+#   site's own feed/feed.json; before the first publish with a feed there is none, so it stops.
 on:
+  schedule:
+    - cron: '23 */6 * * *'
   workflow_dispatch:
     inputs:
       publish:
@@ -36,10 +32,51 @@ permissions:
   contents: read
 
 jobs:
+  # Decides what to build. By hand: the commit it was started on. On the schedule: the published
+  # commit, if its feed has news.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      build: ${{ steps.pick.outputs.ref && (github.event_name != 'schedule' || steps.feed.outputs.changed == 'true') }}
+      ref: ${{ steps.pick.outputs.ref }}
+    env:
+      FEED_URL: ${{ vars.SITE_URL || 'https://abdallah-khalil.github.io/' }}feed/feed.json
+    steps:
+      - name: Pick the commit
+        id: pick
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ]; then
+            echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          commit="$(curl -fsSL --retry 3 "$FEED_URL" | jq -r '.commit // empty' || true)"
+          if [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "ref=$commit" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The published site has no feed yet, so there is nothing to refresh."
+          fi
+
+      - uses: actions/checkout@v4
+        if: ${{ github.event_name == 'schedule' && steps.pick.outputs.ref }}
+        with:
+          ref: ${{ steps.pick.outputs.ref }}
+
+      - name: Look for news
+        id: feed
+        if: ${{ github.event_name == 'schedule' && steps.pick.outputs.ref }}
+        run: node tools/feed/refresh.mjs --live "$FEED_URL"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
   deploy:
+    needs: plan
+    if: ${{ needs.plan.outputs.build == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
+      # The schedule always publishes: it only runs for a site that is already public.
+      PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish }}
       # Repository variables (Settings > Secrets and variables > Actions > Variables).
       PAGES_REPOSITORY: ${{ vars.PAGES_REPOSITORY }}
       PAGES_BRANCH: ${{ vars.PAGES_BRANCH }}
@@ -58,7 +95,7 @@ jobs:
     steps:
       # Fail fast and loudly, before spending minutes on a build that cannot be published.
       - name: Check publish prerequisites
-        if: ${{ inputs.publish }}
+        if: ${{ env.PUBLISH == 'true' }}
         env:
           PAGES_DEPLOY_KEY: ${{ secrets.PAGES_DEPLOY_KEY }}
         run: |
@@ -78,6 +115,8 @@ jobs:
           exit "$missing"
 
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -85,6 +124,13 @@ jobs:
           cache: npm
 
       - run: npm ci
+
+      # The newest videos and projects. A source that can't be reached keeps its last good copy.
+      - name: Refresh the feed
+        run: node tools/feed/refresh.mjs --live "${{ vars.SITE_URL || 'https://abdallah-khalil.github.io/' }}feed/feed.json"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SITE_COMMIT: ${{ needs.plan.outputs.ref }}
 
       # The same gates CI applies, so a deploy never ships what CI would reject.
       - run: npm run assets:verify
@@ -104,7 +150,7 @@ jobs:
       - run: npm run deploy:prepare -- --dist apps/portfolio/dist
 
       - name: Publish to the Pages repository
-        if: ${{ inputs.publish }}
+        if: ${{ env.PUBLISH == 'true' }}
         # peaceiris/actions-gh-pages v4.1.0, pinned to its commit.
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453
         with:
@@ -118,15 +164,15 @@ jobs:
           enable_jekyll: false
           user_name: github-actions[bot]
           user_email: 41898282+github-actions[bot]@users.noreply.github.com
-          commit_message: 'deploy: ${{ github.repository }}@${{ github.sha }}'
+          commit_message: 'deploy: ${{ github.repository }}@${{ needs.plan.outputs.ref }}'
 
       - name: Summary
         run: |
           {
             echo "### Deploy"
-            if [ "${{ inputs.publish }}" = "true" ]; then
-              echo "Published \`${{ github.sha }}\` to \`$PAGES_REPOSITORY\` (\`$PAGES_BRANCH\`)."
+            if [ "$PUBLISH" = "true" ]; then
+              echo "Published \`${{ needs.plan.outputs.ref }}\` to \`$PAGES_REPOSITORY\` (\`$PAGES_BRANCH\`)."
             else
-              echo "Dry run: built and checked \`${{ github.sha }}\`; nothing was published."
+              echo "Dry run: built and checked \`${{ needs.plan.outputs.ref }}\`; nothing was published."
             fi
           } >> "$GITHUB_STEP_SUMMARY"

@@ -5,18 +5,16 @@
 
 const REVEAL_TARGETS = [
   '.section-head',
-  '.service-card',
-  '.engagements-intro',
-  '.engagement',
+  '.split .actions',
+  '.video',
+  '.product-text > *',
+  '.repo',
   '.project',
-  '.process-title',
-  '.process li',
   '.role',
   '.about-bio',
-  '.contact-links',
   '.stack h3',
   '.skill-group',
-  '.cta-inner > *',
+  '.cta-inner > :not(.stage)',
 ].join(',');
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -181,18 +179,8 @@ const setUpHeader = (header: HTMLElement): void => {
   );
 };
 
-/** A soft light follows the pointer across cards, and primary buttons lean towards it. */
+/** Primary buttons lean towards the pointer. */
 const setUpPointer = (): void => {
-  for (const card of document.querySelectorAll<HTMLElement>(
-    '.service-card, .process li',
-  )) {
-    card.classList.add('has-spotlight');
-    card.addEventListener('pointermove', (event) => {
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${event.clientX - rect.left}px`);
-      card.style.setProperty('--my', `${event.clientY - rect.top}px`);
-    });
-  }
   for (const button of document.querySelectorAll<HTMLElement>('.btn-primary')) {
     button.addEventListener('pointermove', (event) => {
       const rect = button.getBoundingClientRect();
