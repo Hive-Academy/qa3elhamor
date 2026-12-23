@@ -172,7 +172,13 @@ describe.each(pages)(
     });
 
     it('carries the verification codes only once there are any', () => {
-      expect(head).not.toContain('google-site-verification');
+      const without = renderHead(
+        siteContent,
+        { ...config, verification: {} },
+        FEED,
+      );
+      expect(without).not.toContain('google-site-verification');
+      expect(without).not.toContain('msvalidate.01');
       const verified = renderHead(
         siteContent,
         { ...config, verification: { google: 'abc', bing: 'def' } },
