@@ -49,6 +49,9 @@ jobs:
       # The YouTube and GitHub feed reader (tools/feed), no network.
       - run: npx vitest run --config tools/feed/vitest.config.mts
 
+      # The IndexNow list sent after a publish (tools/seo), no network.
+      - run: npx vitest run --config tools/seo/vitest.config.mts
+
       # Performance budgets (tools/perf-budget/budgets.ts). `web:build` is a cache hit when the
       # affected build above already ran it, and still produces dist when nothing affected it.
       - run: npx nx run web:build

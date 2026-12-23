@@ -166,6 +166,13 @@ jobs:
           user_email: 41898282+github-actions[bot]@users.noreply.github.com
           commit_message: 'deploy: ${{ github.repository }}@${{ needs.plan.outputs.ref }}'
 
+      # Bing and the engines that share its list hear about it at once. Never fails a publish.
+      - name: Tell the search engines
+        if: ${{ env.PUBLISH == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 7
+        run: node tools/seo/indexnow.mjs "${{ vars.SITE_URL || 'https://abdallah-khalil.github.io/' }}" "${{ needs.plan.outputs.ref }}"
+
       - name: Summary
         run: |
           {

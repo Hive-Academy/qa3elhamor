@@ -166,10 +166,13 @@ describe.skipIf(!bilingual)('the page view in Arabic', () => {
   it('marks English left without a translation as English, left to right', () => {
     window.history.replaceState(null, '', '/?view=page&lang=ar');
     const { container } = render(<App />);
-    const highlights = container.querySelector('.page-highlights');
-    expect(highlights?.getAttribute('lang')).toBe('en');
-    expect(highlights?.getAttribute('dir')).toBe('ltr');
-    // A translated field follows the page instead.
+    // Ptah's highlights have no Arabic yet; the résumé's do.
+    const lists = [...container.querySelectorAll('.page-highlights')];
+    const english = lists.filter((list) => list.getAttribute('lang') === 'en');
+    expect(english).toHaveLength(1);
+    expect(english[0]?.getAttribute('dir')).toBe('ltr');
+    // Translated text follows the page instead.
+    expect(lists.length).toBeGreaterThan(1);
     const role = container.querySelector('.page-entry__title');
     expect(role?.hasAttribute('lang')).toBe(false);
   });

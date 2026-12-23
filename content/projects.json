@@ -1,59 +1,6 @@
 {
   "items": [
     {
-      "id": "pro-estate",
-      "title": {
-        "en": "Pro-Estate",
-        "ar": "برو إستيت"
-      },
-      "summary": {
-        "en": "AI operating system for real estate: a multi-agent B2B SaaS platform that runs property operations, CRM and marketing in Arabic-first bilingual mode.",
-        "ar": "نظام تشغيل بالذكاء الاصطناعي للعقارات: منصة B2B متعددة الوكلاء لتشغيل العمليات وإدارة علاقات العملاء والتسويق العقاري باللغة العربية أولًا."
-      },
-      "description": {
-        "en": "Founder & Lead Architect of a ~400K-LOC, 146-project Nx monorepo: NestJS 11 backend with four Angular 21 SSR frontends, a 75-model PostgreSQL schema with ZenStack policy-based access control, Redis/Bull queues, MinIO storage and Socket.IO real-time inbox."
-      },
-      "highlights": [
-        {
-          "en": "Hierarchical multi-agent AI platform on LangGraph + deepagents: an orchestrator delegates to 12 specialised subagents across 23 tool suites."
-        },
-        {
-          "en": "Graph long-term memory (Neo4j/Memgraph), RAG with embeddings and RRF reranking, human-in-the-loop interrupts and SSE streaming."
-        },
-        {
-          "en": "Meta/Instagram Graph API, WhatsApp Business and Meta Ads integrations with resilient clients (circuit breaker, retry/backoff, rate limiting)."
-        },
-        {
-          "en": "AI visual website builder and Arabic-first bilingual RTL/LTR experience."
-        }
-      ],
-      "role": {
-        "en": "Founder & Lead Architect",
-        "ar": "المؤسس والمهندس المعماري الرئيسي"
-      },
-      "tech": [
-        "NestJS 11",
-        "Angular 21",
-        "Nx",
-        "LangGraph",
-        "deepagents",
-        "PostgreSQL",
-        "ZenStack",
-        "Neo4j",
-        "Redis",
-        "MinIO",
-        "Socket.IO"
-      ],
-      "links": [
-        {
-          "kind": "live",
-          "url": "https://pro-estate.net"
-        }
-      ],
-      "featured": true,
-      "order": 1
-    },
-    {
       "id": "ptah",
       "title": {
         "en": "Ptah",
@@ -102,7 +49,7 @@
         }
       ],
       "featured": true,
-      "order": 2
+      "order": 1
     },
     {
       "id": "anubis-mcp",
@@ -112,25 +59,29 @@
       },
       "summary": {
         "en": "Open-source MCP-compliant guidance system that steers AI agents (Cursor, Claude) to follow enforced architectural patterns.",
-        "ar": "نظام إرشاد مفتوح المصدر متوافق مع MCP، يوجّه وكلاء الذكاء الاصطناعي (Cursor وClaude) لاتباع أنماط معمارية مُلزِمة."
+        "ar": "نظام إرشاد مفتوح المصدر متوافق مع MCP، بيخلّي وكلاء الذكاء الاصطناعي (زي Cursor وClaude) يلتزموا بمعمارية المشروع."
       },
       "description": {
-        "en": "Creator & Lead Architect of a NestJS + Prisma backend with a structured anti-hallucination workflow that verifies agent output against codebase facts."
+        "en": "Creator & Lead Architect of a NestJS + Prisma backend with a structured anti-hallucination workflow that verifies agent output against codebase facts.",
+        "ar": "تصميم وبناء باك إند بـ NestJS وPrisma، بخطوات منظمة ضد الهلوسة بتراجع ناتج الوكيل على حقائق الكود نفسه."
       },
       "highlights": [
         {
-          "en": "MCP-compliant guidance layer for AI agents working in existing codebases."
+          "en": "MCP-compliant guidance layer for AI agents working in existing codebases.",
+          "ar": "طبقة إرشاد متوافقة مع MCP للوكلاء اللي بيشتغلوا على مشاريع قايمة."
         },
         {
-          "en": "Enforces architectural patterns and verifies generated output against project facts."
+          "en": "Enforces architectural patterns and verifies generated output against project facts.",
+          "ar": "إلزام بالأنماط المعمارية، ومراجعة الناتج على حقائق المشروع."
         },
         {
-          "en": "Anti-hallucination workflow built with NestJS and Prisma."
+          "en": "Anti-hallucination workflow built with NestJS and Prisma.",
+          "ar": "خطوات ضد الهلوسة مبنية بـ NestJS وPrisma."
         }
       ],
       "role": {
         "en": "Creator & Lead Architect",
-        "ar": "المنشئ والمهندس المعماري الرئيسي"
+        "ar": "صاحب المشروع ومهندسه المعماري"
       },
       "tech": [
         "NestJS",
@@ -145,7 +96,7 @@
         }
       ],
       "featured": true,
-      "order": 3
+      "order": 2
     }
   ]
 }
